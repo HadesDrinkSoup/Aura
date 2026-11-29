@@ -61,8 +61,7 @@ public:
 	virtual FAttackMontageData GetAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
 	
 	/** 获取攻击检测插槽 */
-	virtual FName GetCombatSocketByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
-	
+	virtual TArray<FName> GetCombatSocketByMontageTag_Implementation() const override;
 	
 	/** 获取角色是否死亡 */
 	virtual bool IsDead_Implementation() const override {return bIsDead;}
@@ -111,24 +110,8 @@ protected:
 	void StartMeshDissolveTimeLine(UMaterialInstanceDynamic* DynamicMaterialInstance);
 	
 	/** 武器网格 */
-	UPROPERTY(BlueprintReadOnly, Category = "Aura|Character|Combat")
+	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<USkeletalMeshComponent> Weapon;
-	
-	/** 武器顶端插槽 */
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "武器顶端插槽"))
-	FName WeaponTipSocket;
-	
-	/** 武器末端插槽 */
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "武器末端插槽"))
-	FName WeaponEndSocket;
-	
-	/** 右手插槽 */
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "左手插槽"))
-	FName LeftHandSocket;
-	
-	/** 左手插槽 */
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "右手插槽"))
-	FName RightHandSocket;
 	
 	/**
 	 * 缓存的 GAS 组件指针：玩家侧来自 PlayerState，敌人侧在构造函数中创建；由子类在 InitActorInfo 中赋值。

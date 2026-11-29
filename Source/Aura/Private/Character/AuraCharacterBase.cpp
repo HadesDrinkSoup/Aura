@@ -59,7 +59,7 @@ FAttackMontageData AAuraCharacterBase::GetAttackMontageDataByMontageTag_Implemen
 {
 	for (FAttackMontageData AttackMontageData : AttackMontagesData)
 	{
-		if (AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
+		if (AttackMontageData.EventTag.MatchesTagExact(MontageTag))
 		{
 			return AttackMontageData;
 		}
@@ -67,26 +67,17 @@ FAttackMontageData AAuraCharacterBase::GetAttackMontageDataByMontageTag_Implemen
 	return FAttackMontageData();
 }
 
-FName AAuraCharacterBase::GetCombatSocketByMontageTag_Implementation(const FGameplayTag& MontageTag) const
+TArray<FName> AAuraCharacterBase::GetCombatSocketByMontageTag_Implementation() const
 {
-	const FAuraGameplayTags& GameplayTags = FAuraGameplayTags::Get();
-	if (MontageTag.MatchesTagExact(GameplayTags.Montage_Attack_WeaponTip) && IsValid(Weapon))
+	for (const FAttackMontageData& AttackMontageData : AttackMontagesData)
 	{
-		return WeaponTipSocket;
+		if (AttackMontageData.AttackType == EAttackType::Melee)
+		{
+			return {AttackMontageData.BeginSocket, AttackMontageData.EndSocket};
+		}
+		return AttackMontageData.SocketNames;
 	}
-	if (MontageTag.MatchesTagExact(GameplayTags.Montage_Attack_WeaponEnd) && IsValid(Weapon))
-	{
-		return WeaponEndSocket;
-	}
-	if (MontageTag.MatchesTagExact(GameplayTags.Montage_Attack_LeftHand))
-	{
-		return LeftHandSocket;
-	}
-	if (MontageTag.MatchesTagExact(GameplayTags.Montage_Attack_RightHand))
-	{
-		return RightHandSocket;
-	}
-	return FName();
+	return TArray<FName>();
 }
 
 void AAuraCharacterBase::Death_Implementation()

@@ -20,7 +20,7 @@
  *   Attributes.Primary.*   —— 玩家的基础属性点分配结果
  *   Attributes.Derived.*   —— 由 MMC 计算、再通过 GE 回写给角色的派生属性
  *   InputTag.*             —— 输入到技能的映射键，不是给 GE 用的
- *   Event.Montage.*        —— 动画通知（AnimNotify）在动画关键帧上发出的 GameplayEvent 名
+ *   Event.Events.*        —— 动画通知（AnimNotify）在动画关键帧上发出的 GameplayEvent 名
  *
  * 注意：本结构体刻意不是 USTRUCT、不标 UPROPERTY——tag 是纯 C++ 单例数据，
  * 不参与 GC/反射/序列化；需要暴露给蓝图时请用单独的 UPROPERTY 变量拷贝出去。
@@ -124,11 +124,11 @@ struct FAuraGameplayTags
      * 在关键帧上用 AnimNotify 发出 GameplayEvent，
 	 * 技能蓝图通过 WaitGameplayEvent 节点按这个 tag 接收
 	 */
-	FGameplayTag Montage_Attack_WeaponTip;
-	FGameplayTag Montage_Attack_WeaponEnd;
-	FGameplayTag Montage_Attack_LeftHand;
-	FGameplayTag Montage_Attack_RightHand;
-	FGameplayTag MonTage_Attack_End;
+	FGameplayTag Events_Attack_WeaponTip;
+	FGameplayTag Events_Attack_WeaponEnd;
+	FGameplayTag Events_Attack_LeftHand;
+	FGameplayTag Events_Attack_RightHand;
+	FGameplayTag Events_Attack_End;
 
 private:
 	/** 全局唯一实例：进程启动时零初始化（tag 均为空），由 InitializeNativeGameplayTags 填入真实值 */

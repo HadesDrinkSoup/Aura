@@ -311,23 +311,23 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 		FName("InputTag.4"), 
 		FString(TEXT("数字4键输入标签")));
 	
-	GameplayTags.Montage_Attack_WeaponTip = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Montage.Attack.WeaponTip"),
+	GameplayTags.Events_Attack_WeaponTip = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Events.Attack.WeaponTip"),
 		FString(TEXT("用于武器顶端的动画通知")));
 	
-	GameplayTags.Montage_Attack_WeaponEnd = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Montage.Attack.WeaponEnd"),
+	GameplayTags.Events_Attack_WeaponEnd = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Events.Attack.WeaponEnd"),
 		FString(TEXT("用于武器末端的动画通知")));
 	
-	GameplayTags.Montage_Attack_LeftHand = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Montage.Attack.LeftHand"),
+	GameplayTags.Events_Attack_LeftHand = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Events.Attack.LeftHand"),
 		FString(TEXT("用于左手的动画通知")));
 	
-	GameplayTags.Montage_Attack_RightHand = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Montage.Attack.RightHand"),
+	GameplayTags.Events_Attack_RightHand = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Events.Attack.RightHand"),
 		FString(TEXT("用于右手的动画通知")));
 	
-	GameplayTags.MonTage_Attack_End = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Montage.Attack.End"),
+	GameplayTags.Events_Attack_End = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Events.Attack.End"),
 	FString(TEXT("用于攻击结束动画通知")));
 }

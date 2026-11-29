@@ -12,8 +12,13 @@
 #include "UObject/Interface.h"
 #include "CombatInterface.generated.h"
 
-
 class UNiagaraSystem;
+
+UENUM(BlueprintType)
+enum class EAttackType : uint8 {
+	Ranged UMETA(DisplayName = "远程"),
+	Melee UMETA(DisplayName = "近战"),
+};
 
 USTRUCT(BlueprintType)
 struct FAttackMontageData
@@ -21,15 +26,29 @@ struct FAttackMontageData
 	GENERATED_BODY()
 	
 	/** 攻击动画蒙太奇 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "蒙太奇动画"))
 	TObjectPtr<UAnimMontage> Montage = nullptr;
 	
-	/** 用于触发能力，请保持和蒙太奇事件标签一致 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	FGameplayTag MontageTag = FGameplayTag();
+	/** 蒙太奇事件标签 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "事件标签"))
+	FGameplayTag EventTag = FGameplayTag();
+	
+	/** 攻击方式 */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName = "攻击方式"))
+	EAttackType AttackType = EAttackType::Melee;
+	
+	/** 远程 */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="远程插槽", EditCondition = "AttackType == EAttackType::Ranged", EditConditionHides))
+	TArray<FName> SocketNames;
+	
+	/** 近战 */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测起点插槽", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
+	FName BeginSocket;
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测终点插槽", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
+	FName EndSocket;
 	
 	/** 主要用于近战攻击，远程攻击音效请在生成的发射物类设置 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName="命中音效", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
 	TObjectPtr<USoundBase> ImpactSound = nullptr;
 };
 
@@ -59,7 +78,7 @@ public:
 	
 	/** 通过蒙太奇标签获取战斗插槽 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	FName GetCombatSocketByMontageTag(const FGameplayTag& MontageTag) const;
+	TArray<FName> GetCombatSocketByMontageTag() const;
 	
 	/** 让角色转向指定目标点；在蓝图中实现， */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
