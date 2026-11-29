@@ -21,6 +21,7 @@
 #include "Aura/Aura.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 /** 构造：创建武器组件、绑定手部插槽，并配置胶囊体与网格体的碰撞响应 */
 AAuraCharacterBase::AAuraCharacterBase()
@@ -101,6 +102,7 @@ void AAuraCharacterBase::Death_Implementation()
 
 void AAuraCharacterBase::MulticastHandleDeath_Implementation()
 {
+	UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetMesh()->GetComponentLocation());
 	Weapon->DetachFromComponent(FDetachmentTransformRules(EDetachmentRule::KeepWorld,true));
 	Weapon->SetSimulatePhysics(true);
 	GetMesh()->SetEnableGravity(true);

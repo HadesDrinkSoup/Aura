@@ -111,7 +111,7 @@ protected:
 	void StartMeshDissolveTimeLine(UMaterialInstanceDynamic* DynamicMaterialInstance);
 	
 	/** 武器网格 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|Character|Combat")
+	UPROPERTY(BlueprintReadOnly, Category = "Aura|Character|Combat")
 	TObjectPtr<USkeletalMeshComponent> Weapon;
 	
 	/** 武器顶端插槽 */
@@ -184,6 +184,9 @@ protected:
 	/** 受击动画蒙太奇 */
 	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "受击动画"))
 	TObjectPtr<UAnimMontage> HitReactMontage;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "死亡音效"))
+	TObjectPtr<USoundBase> DeathSound;
 	
 	/** 受到伤害时的血液效果，主要用于近战攻击 */
 	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "血液效果"))
