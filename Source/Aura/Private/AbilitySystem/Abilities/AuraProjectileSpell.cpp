@@ -7,7 +7,7 @@
  * 要点：
  *  - 生成投射物（SpawnActor）只能发生在服务器；客户端那一次 SpawnProjectile 直接返回，
  *    由 GAS 复制过去的目标点驱动服务器端同一份技能实例生成；
- *  - 生成位置来自 ICombatInterface::GetCombatSocketLocation()（武器插槽世界坐标），
+ *  - 生成位置来自角色的远程攻击配置（FAttackMontageData::SocketNames，每个插槽一发），
  *    朝向由"出生点 → 目标点"决定，本类不做射线检测/命中判定；
  *  - 用 SpawnActorDeferred + FinishSpawning，是为了在 BeginPlay（投射物在里面绑定 Overlap）之前
  *    就把 DamageEffectSpecHandle 填好，否则第一次命中时句柄还是空的；
@@ -66,7 +66,15 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		UE_LOG(LogTemp, Warning, TEXT("%s: 施法者未实现 ICombatInterface，无法获取技能插槽位置"), *GetName());
 		return;
 	}
-	TArray<FName> CombatSockets = ICombatInterface::Execute_GetCombatSocketByMontageTag(AvatarActor);
+	TArray<FName> CombatSockets;
+	for (const FAttackMontageData& AttackMontageData : ICombatInterface::Execute_GetAttackMontagesData(AvatarActor))
+	{
+		if (AttackMontageData.AttackType == EAttackType::Ranged)
+		{
+			CombatSockets = AttackMontageData.SocketNames;
+			break;
+		}
+	}
 	TArray<USkeletalMeshComponent*> Meshes;
 	AvatarActor->GetComponents<USkeletalMeshComponent>(Meshes);
 	for (const FName& Socket : CombatSockets)

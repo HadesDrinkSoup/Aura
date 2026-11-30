@@ -60,8 +60,8 @@ public:
 	
 	virtual FAttackMontageData GetAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
 	
-	/** 获取攻击检测插槽 */
-	virtual TArray<FName> GetCombatSocketByMontageTag_Implementation() const override;
+	/** 按蒙太奇标签获取该次攻击的检测/发射插槽 */
+	virtual TArray<FName> GetCombatSocketsByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
 	
 	/** 获取角色是否死亡 */
 	virtual bool IsDead_Implementation() const override {return bIsDead;}
@@ -110,7 +110,7 @@ protected:
 	void StartMeshDissolveTimeLine(UMaterialInstanceDynamic* DynamicMaterialInstance);
 	
 	/** 武器网格 */
-	UPROPERTY(EditDefaultsOnly)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<USkeletalMeshComponent> Weapon;
 	
 	/**

@@ -329,5 +329,5 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 	
 	GameplayTags.Events_Attack_End = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("Events.Attack.End"),
-	FString(TEXT("用于攻击结束动画通知")));
+	    FString(TEXT("用于攻击结束动画通知")));
 }

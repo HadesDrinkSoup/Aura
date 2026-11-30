@@ -76,9 +76,15 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	FAttackMontageData GetAttackMontageDataByMontageTag(const FGameplayTag& MontageTag) const;
 	
-	/** 通过蒙太奇标签获取战斗插槽 */
+	/**
+	 * 按蒙太奇标签取"这一次攻击"用到的战斗插槽：
+	 *  - 近战返回 {BeginSocket, EndSocket}，交给 AttackHitDetection 扫刀身；
+	 *  - 远程返回 SocketNames，每个插槽生成一发投射物；
+	 *  - 标签在 AttackMontagesData 里匹配不到时返回空数组，由调用方决定怎么降级。
+	 * 注意：必须带标签，不能按数组下标取——同一角色可以有多套攻击（例如食尸鬼左右手各一段）。
+	 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	TArray<FName> GetCombatSocketByMontageTag() const;
+	TArray<FName> GetCombatSocketsByMontageTag(const FGameplayTag& MontageTag) const;
 	
 	/** 让角色转向指定目标点；在蓝图中实现， */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)

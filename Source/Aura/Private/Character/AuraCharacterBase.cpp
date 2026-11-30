@@ -67,16 +67,25 @@ FAttackMontageData AAuraCharacterBase::GetAttackMontageDataByMontageTag_Implemen
 	return FAttackMontageData();
 }
 
-TArray<FName> AAuraCharacterBase::GetCombatSocketByMontageTag_Implementation() const
+TArray<FName> AAuraCharacterBase::GetCombatSocketsByMontageTag_Implementation(const FGameplayTag& MontageTag) const
 {
 	for (const FAttackMontageData& AttackMontageData : AttackMontagesData)
 	{
+		if (!AttackMontageData.EventTag.MatchesTagExact(MontageTag))
+		{
+			continue;
+		}
+
+		// 近战：起止插槽构成刀身；远程：每个插槽各生成一发投射物
 		if (AttackMontageData.AttackType == EAttackType::Melee)
 		{
 			return {AttackMontageData.BeginSocket, AttackMontageData.EndSocket};
 		}
+
 		return AttackMontageData.SocketNames;
 	}
+
+	// 标签没匹配到（配置漏了，或调用方传错标签）：返回空数组，调用方自己决定降级
 	return TArray<FName>();
 }
 

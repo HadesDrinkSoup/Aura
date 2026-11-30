@@ -18,7 +18,6 @@
  */
 
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
-
 #include "AuraGameplayEffectContext.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
@@ -172,59 +171,6 @@ void UAuraAbilitySystemLibrary::SetElementType(FGameplayEffectContextHandle Effe
 	}
 }
 
-void UAuraAbilitySystemLibrary::GetLiveCharactersWithinRadius(const UObject* WorldContextObject,
-	TArray<AActor*>& OutOverlappingActors, const AActor* IgnoreActor, FName RequiredTag, float Radius,
-	const FVector& SpherePosition)
-{
-	// 输出参数由本函数重置：C++ 调用方复用同一个数组时不会读到上一次查询的残留
-	OutOverlappingActors.Reset();
-
-	if (Radius <= 0.f) return;
-
-	// 客户端/无世界上下文时 GetWorldFromContextObject 返回 nullptr，必须判空，否则其后的查询会崩溃
-	const UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
-	if (!World) return;
-
-	// 忽略施法者自己（常见用法：AoE 不该打到释放者）；为空时不加，避免无意义条目
-	FCollisionQueryParams SphereParams;
-	if (IsValid(IgnoreActor))
-	{
-		SphereParams.AddIgnoredActor(IgnoreActor);
-	}
-
-	TArray<FOverlapResult> OverlapResults;
-	World->OverlapMultiByObjectType(OverlapResults, SpherePosition, FQuat::Identity,
-		FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllDynamicObjects),
-		FCollisionShape::MakeSphere(Radius), SphereParams);
-
-	for (const FOverlapResult& OverlapResult : OverlapResults)
-	{
-		AActor* OverlappedActor = OverlapResult.GetActor();
-		// 组件销毁/清理过程中可能拿到空 Actor，先判空再解引用
-		if (!IsValid(OverlappedActor) || !OverlappedActor->Implements<UCombatInterface>())
-		{
-			continue;
-		}
-		if (ICombatInterface::Execute_IsDead(OverlappedActor))
-		{
-			continue;
-		}
-		// RequiredTag 为 None 表示不做 Tag 过滤（否则蓝图不填该引脚会永远查不到东西）
-		if (!RequiredTag.IsNone() && !OverlappedActor->ActorHasTag(RequiredTag))
-		{
-			continue;
-		}
-
-		// 返回的是 AvatarActor：接口实现者不一定是 Actor 本身；为空时跳过，避免把空指针塞进结果
-		AActor* AvatarActor = ICombatInterface::Execute_GetAvatarActor(OverlappedActor);
-		if (IsValid(AvatarActor))
-		{
-			// 同一角色的胶囊/网格/武器会各产生一条重叠结果，AddUnique 负责去重
-			OutOverlappingActors.AddUnique(AvatarActor);
-		}
-	}
-}
-
 bool UAuraAbilitySystemLibrary::IsFriend(AActor* FirstActor, AActor* SecondActor)
 {
 	const bool bBothArePlayers = FirstActor->ActorHasTag(FName("Player")) && SecondActor->ActorHasTag(FName("Player"));
@@ -326,7 +272,6 @@ namespace
         FCollisionShape CollisionShape = FCollisionShape::MakeSphere(1.f); // Ray 不使用
         float Radius = 0.f;
         float HalfHeight = 0.f;
-        FVector Extent = FVector::ZeroVector;
     };
 
     FSegmentShape MakeSegmentShape(const EWeaponHitShape Shape, const FVector& Start, const FVector& End,
@@ -347,7 +292,7 @@ namespace
             Segment.Rotation = FRotationMatrix::MakeFromZ(SegmentVector / SegmentLength).ToQuat();
 
         const float SafeRadius  = FMath::Max(Radius, 1.f);        // 非球体形状：Radius <= 0 按 1cm
-        const float ExtraHalf   = FMath::Max(HalfHeight, 0.f);    // 胶囊/盒体在段半长之外再延伸
+        const float ExtraHalf   = FMath::Max(HalfHeight, 0.f);    // 胶囊在段半长之外再延伸
         const float HalfLen     = SegmentLength * 0.5f;
 
         switch (Shape)
@@ -368,28 +313,30 @@ namespace
                 Segment.Rotation = FRotationMatrix::MakeFromZ(CapsuleAxis.GetSafeNormal()).ToQuat();
             break;
 
-        case EWeaponHitShape::Box:
         default:
-            Segment.Radius = SafeRadius;
-            Segment.Extent = FVector(SafeRadius, SafeRadius, FMath::Max(HalfLen + ExtraHalf, 1.f));
-            Segment.CollisionShape = FCollisionShape::MakeBox(Segment.Extent);
+            // Ray 已在上面提前返回，这里没有其它体积形状
             break;
         }
         return Segment;
     }
 
     /** 按所选形状绘制一次检测：命中画绿，否则画红 */
-    void DrawSegmentShape(const UWorld* World, const FSegmentShape& Segment, const EWeaponHitShape Shape,
-        const bool bHit, const float LifeTime)
+    void DrawSegmentShape(const UWorld* World, const FSegmentShape& Segment,
+        const FWeaponHitDetectionParams& Params, const bool bHit)
     {
         const FColor Color = bHit ? FColor::Green : FColor::Red;
-        switch (Shape)
+        const float LifeTime = FMath::Max(Params.DebugDrawLifeTime, 0.f);
+        switch (Params.Shape)
         {
-        case EWeaponHitShape::Ray:     DrawDebugLine(World, Segment.Start, Segment.End, Color, false, LifeTime, 0, 1.f); break;
-        case EWeaponHitShape::Sphere:  DrawDebugSphere(World, Segment.Center, Segment.Radius, 8, Color, false, LifeTime, 0, 1.f); break;
-        case EWeaponHitShape::Capsule: DrawDebugCapsule(World, Segment.Center, Segment.HalfHeight, Segment.Radius, Segment.Rotation, Color, false, LifeTime, 0, 1.f); break;
-        case EWeaponHitShape::Box:
-        default:                       DrawDebugBox(World, Segment.Center, Segment.Extent, Segment.Rotation, Color, false, LifeTime, 0, 1.f); break;
+        case EWeaponHitShape::Ray:     
+        	DrawDebugLine(World, Segment.Start, Segment.End, Color, false, LifeTime, 0, 1.f); 
+        	break;
+        case EWeaponHitShape::Sphere:
+        	DrawDebugSphere(World, Segment.Center, Segment.Radius, FMath::Clamp(Params.SphereSegments, 4, 64), Color, false, LifeTime, 0, 1.f);
+            break;
+        case EWeaponHitShape::Capsule:
+        	DrawDebugCapsule(World, Segment.Center, Segment.HalfHeight, Segment.Radius, Segment.Rotation, Color, false, LifeTime, 0, 1.f);
+        	break;
         }
     }
 
@@ -451,20 +398,17 @@ namespace
         const FCollisionQueryParams& QueryParams,
         const FCollisionObjectQueryParams& ObjectParams,
         const AActor* Attacker,
-        const EWeaponHitShape Shape,
+        const FWeaponHitDetectionParams& Params,
         const FVector& SegmentStart,
         const FVector& SegmentEnd,
         const FVector& CapsuleAxis,
-        const float Radius,
-        const float HalfHeight,
-        const bool bDrawDebug,
-        const float DebugLifeTime,
         TArray<AActor*>& OutHitActors,
         bool& bInOutHasFirstHit,
         FHitResult& OutFirstHit)
     {
-        const FSegmentShape Segment = MakeSegmentShape(Shape, SegmentStart, SegmentEnd, Radius, HalfHeight, CapsuleAxis);
-        // 射线没有体积：该采样点两帧没动时直接跳过
+        const EWeaponHitShape Shape = Params.Shape;
+        const FSegmentShape Segment = MakeSegmentShape(Shape, SegmentStart, SegmentEnd, Params.Radius, Params.HalfHeight, CapsuleAxis);
+        // 射线没有体积：该采样点两帧没动时生成不出检测段，直接跳过
         if (Shape == EWeaponHitShape::Ray && !Segment.bHasLength) return false;
 
         // 统一收集成 FHitResult：射线拿到的是引擎真实结果（含 BoneName / PhysMaterial），
@@ -501,7 +445,8 @@ namespace
             }
         }
 
-        if (bDrawDebug) DrawSegmentShape(World, Segment, Shape, bHit, DebugLifeTime);
+        if (Params.bDrawDebug)
+            DrawSegmentShape(World, Segment, Params, bHit);
         return bHit;
     }
 }
@@ -513,14 +458,7 @@ bool UAuraAbilitySystemLibrary::AttackHitDetection(
     TArray<AActor*>& OutHitActors,
     FHitResult& OutHitResult,
     const TArray<AActor*>& AlreadyHitActors,
-    const EWeaponHitShape Shape,
-    const float Radius,
-    const float HalfHeight,
-    const int32 SubSteps,
-    const bool bDrawDebug,
-    const float DebugDrawLifeTime,
-    const bool bResetHistory,
-    const float MaxFrameGapSeconds)
+    const FWeaponHitDetectionParams& Params)
 {
     // 两个输出参数都由本函数重置：调用方复用同一组变量时不会读到上一次的结果
     OutHitActors.Reset();
@@ -545,14 +483,11 @@ bool UAuraAbilitySystemLibrary::AttackHitDetection(
     // 缓存键也用解析后的终点插槽：同一把武器无论调用方传空还是传 BeginSocket，都复用同一份上一帧姿态
     FWeaponSweepHistory& History = FindOrAddWeaponSweepHistory(Attacker, BeginSocket, ResolvedEndSocket);
 
-    // 显式要求重置时直接丢掉旧姿态（技能刚激活、刚切到这把武器时用）
-    if (bResetHistory) History = FWeaponSweepHistory();
-
     // 只有「上一次采样就发生在刚才这几帧内」才算同一次挥砍。
     // 追赶、开新技能、长时间停顿后，旧姿态早已失效：拿它当起点会连出一条横跨半个场景的检测段，
     // 一次就把沿途所有目标全部命中（表现为第一次攻击检测"扫到很远的地方"）。
     const double ElapsedSinceLast = CurrentTime - History.LastSampleTime;
-    const bool bGapWithinLimit = MaxFrameGapSeconds <= 0.f || ElapsedSinceLast <= MaxFrameGapSeconds;
+    const bool bGapWithinLimit = Params.MaxFrameGapSeconds <= 0.f || ElapsedSinceLast <= Params.MaxFrameGapSeconds;
     const bool bContinueSwing = History.LastSampleTime >= 0.0 && ElapsedSinceLast >= 0.0 && bGapWithinLimit;
     const FVector PreviousBegin = bContinueSwing ? History.BeginLocation : CurrentBegin;
     const FVector PreviousEnd   = bContinueSwing ? History.EndLocation   : CurrentEnd;
@@ -569,9 +504,8 @@ bool UAuraAbilitySystemLibrary::AttackHitDetection(
     const FVector BladeVector  = CurrentBegin - CurrentEnd;
     const float   BladeLength  = BladeVector.Size();
     const bool    bBladeMode   = BladeLength > 1.f;
-    const int32   SampleCount  = bBladeMode ? FMath::Clamp(SubSteps, 1, 32) : 0;
+    const int32   SampleCount  = bBladeMode ? FMath::Clamp(Params.SubSteps, 1, 32) : 0;
     const FVector BladeAxis    = bBladeMode ? BladeVector / BladeLength : FindWeaponAxis(WeaponMesh);
-    const float   DebugLifeTime = FMath::Max(DebugDrawLifeTime, 0.f);
 
     // 本次检测的命中结果：只取第一个真正命中的目标，后面的命中不再覆盖它
     bool bHasFirstHit = false;
@@ -579,10 +513,10 @@ bool UAuraAbilitySystemLibrary::AttackHitDetection(
     {
         const float Alpha = SampleCount > 0 ? static_cast<float>(i) / SampleCount : 0.f;
         SweepSegment(
-            World, QueryParams, ObjectParams, Attacker, Shape,
+            World, QueryParams, ObjectParams, Attacker, Params,
             FMath::Lerp(PreviousBegin, PreviousEnd, Alpha),
             FMath::Lerp(CurrentBegin,  CurrentEnd,  Alpha),
-            BladeAxis, Radius, HalfHeight, bDrawDebug, DebugLifeTime, OutHitActors, bHasFirstHit, OutHitResult);
+            BladeAxis, OutHitActors, bHasFirstHit, OutHitResult);
     }
 
     // 缓存本帧姿态，作为下一次调用的"上一帧"

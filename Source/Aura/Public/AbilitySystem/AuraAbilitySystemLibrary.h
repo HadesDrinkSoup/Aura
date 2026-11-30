@@ -17,14 +17,65 @@ class UCharacterClassInfo;
 UENUM(BlueprintType)
 enum class EWeaponHitShape : uint8
 {
-	/** 沿「上一帧位置 → 当前帧位置」这条检测段的直线，无粗细：最精确、最便宜；该检测段没有长度（该点两帧没动）时跳过 */
+	/**
+	 * 沿「上一帧位置 → 当前帧位置」这条检测段的直线，无粗细：最精确、最便宜；
+	 * 该检测段没有长度（该点两帧没动，例如首次调用）时跳过，球体/胶囊体则仍有体积、照常检测
+	 */
 	Ray UMETA(DisplayName = "射线 (Ray)"),
 	/** 以检测段中点为球心的球，Radius <= 0 时自动取段半长，把整段检测段包进一个球 */
 	Sphere UMETA(DisplayName = "球体 (Sphere)"),
 	/** 胶囊平躺在刀身上，长轴沿刀身（检测段方向绕刀面法线转 90°），中心是采样点；Radius 为半径，HalfHeight 在段半长之外再延伸 */
-	Capsule UMETA(DisplayName = "胶囊体 (Capsule)"),
-	/** 沿检测段的盒体：横截面半尺寸为 Radius，HalfHeight 在段半长之外再延伸 */
-	Box UMETA(DisplayName = "盒体 (Box)")
+	Capsule UMETA(DisplayName = "胶囊体 (Capsule)")
+};
+
+/**
+ * 近战武器命中检测的参数：一次调用里「怎么检测」全部收在这里。
+ *
+ * 只放与检测段几何/采样/调试相关的东西；攻击者、起止插槽、输出参数仍由函数直接接收，
+ * 因为它们每次调用都不同，而这份配置通常整把武器/整个技能共用。
+ *
+ * 编辑器里会按 Shape 自动隐藏用不到的字段（EditConditionHides）：
+ *  - Ray：只留采样数与调试开关，Radius / HalfHeight 都不显示（射线没有体积）；
+ *  - Sphere：显示 Radius，隐藏 HalfHeight（球体直接用 Radius 或段半长包住整段）；
+ *  - Capsule：Radius 与 HalfHeight 都显示。
+ * 蓝图里把本结构体当变量用同样生效，详情面板遵循同一套 EditCondition。
+ */
+USTRUCT(BlueprintType)
+struct FWeaponHitDetectionParams
+{
+	GENERATED_BODY()
+
+	/** 检测段的碰撞形状 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection")
+	EWeaponHitShape Shape = EWeaponHitShape::Capsule;
+
+	/** 形状半径（cm），Sphere 下 <= 0 表示自动取段半长；其它形状 <= 0 按 1cm；射线不使用 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection", meta = (EditCondition = "Shape == EWeaponHitShape::Sphere || Shape == EWeaponHitShape::Capsule", EditConditionHides))
+	float Radius = 10.f;
+
+	/** 胶囊体在「段半长」之外再延伸的长度（cm），0 表示不延伸；球体与射线不使用 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection", meta = (EditCondition = "Shape == EWeaponHitShape::Capsule", EditConditionHides))
+	float HalfHeight = 0.f;
+
+	/** 刀身均分采样数：实际采样点为 SubSteps+1 个（含刀柄与刀尖），内部会夹在 1~32 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection")
+	int32 SubSteps = 3;
+
+	/** 是否绘制调试图形（命中绿、未命中红）；仅开发期使用 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection|Debug")
+	bool bDrawDebug = false;
+
+	/** 调试图形存活时间（秒） */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection|Debug", meta = (EditCondition = "bDrawDebug", EditConditionHides))
+	float DebugDrawLifeTime = 0.05f;
+
+	/** 球体调试图形的曲面分段数：越大越圆，不影响命中判定 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection|Debug", meta = (EditCondition = "bDrawDebug && Shape == EWeaponHitShape::Sphere", EditConditionHides, ClampMin = "4"))
+	int32 SphereSegments = 12;
+
+	/** 上一帧姿态的最长有效期（秒）：超过则视为新的挥砍，从当前姿态重新开始；<= 0 表示不限制 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Attack|HitDetection|Sweep")
+	float MaxFrameGapSeconds = 0.25f;
 };
 
 /**
@@ -91,24 +142,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayEffects")
 	static void SetElementType(FGameplayEffectContextHandle EffectContextHandle, const FGameplayTag& InDamageType);
 	
-	/** 查询球体范围内存活、实现了 ICombatInterface、且带指定Tag的角色，返回其 AvatarActor */
-	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics", meta = (WorldContext = "WorldContextObject"))
-	static void GetLiveCharactersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors, const AActor* IgnoreActor, FName RequiredTag, float Radius, const FVector& SpherePosition);
-	
 	/** 判断目标是否友好 */
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics", meta = (WorldContext = "WorldContextObject"))
 	static bool IsFriend(AActor* FirstActor, AActor* SecondActor);
 	
 	/**
-	 * 按武器挥砍轨迹做近战命中检测，碰撞形状可选（射线 / 球体 / 胶囊体 / 盒体）。
+	 * 按武器挥砍轨迹做近战命中检测，碰撞形状与采样参数由 Params 统一配置（见 FWeaponHitDetectionParams）。
 	 * 采样方式：
-	 *  1. 每帧在刀身上（WeaponEndSocket → WeaponBeginSocket 这条刀身线）按 SubSteps 均分，
+	 *  1. 每帧在刀身上（WeaponEndSocket → WeaponBeginSocket 这条刀身线）按 Params.SubSteps 均分，
 	 *     得到 SubSteps+1 个采样点，含刀柄与刀尖；
 	 *  2. 每个采样点把「上一帧的世界坐标 → 当前帧的世界坐标」连成一条"检测段"，
-	 *     再按 Shape 在这条检测段上做一次检测，一组检测段拼起来正好是整把刀这一帧扫过的空间。 
+	 *     再按 Shape 在这条检测段上做一次检测，一组检测段拼起来正好是整把刀这一帧扫过的空间。
 	 *  3. EndSocket 为空（调用方没传，或武器网格上不存在该插槽）时，终点自动与 BeginSocket 保持一致，
 	 *     刀身长度归零，整体退化为单点检测（挥拳、单插槽武器）。
-	 *  4. 上一次采样离当前超过 MaxFrameGapSeconds（追赶、切武器、换技能等长时间停顿）时，
+	 *  4. 上一次采样离当前超过 Params.MaxFrameGapSeconds（追赶、切武器、换技能等长时间停顿）时，
 	 *     旧姿态直接作废，当帧只检测当前姿态，避免连出一条横跨场景的巨型检测段。
 	 *
 	 * 返回结果：
@@ -118,7 +165,7 @@ public:
 	 *    没命中时保持默认值：bBlockingHit == false 且 GetActor() == nullptr。
 	 *    不同形状的结果精度不同，调用方需要知道：
 	 *      - Ray 给的是引擎 LineTraceMultiByObjectType 的真实结果，BoneName / PhysMaterial 都有效；
-	 *      - Sphere / Capsule / Box 底层是 OverlapMultiByObjectType，引擎不提供撞击点，
+	 *      - Sphere / Capsule 底层是 OverlapMultiByObjectType，引擎不提供撞击点，
 	 *        这里用「采样中心 → 目标碰撞体最近点」合成：Location == ImpactPoint == 最近点，
 	 *        ImpactNormal 由目标指向武器采样点，bBlockingHit 置 true、bStartPenetrating 置 true
 	 *        （重叠查询在命中时形状与目标本来就已经相交，没有「接触瞬间」）。
@@ -132,12 +179,5 @@ public:
 		TArray<AActor*>& OutHitActors,
 		FHitResult& OutHitResult,
 		const TArray<AActor*>& AlreadyHitActors,
-		EWeaponHitShape Shape = EWeaponHitShape::Capsule,
-		float Radius = 10.f,
-		float HalfHeight = 0.f,
-		int32 SubSteps = 6,
-		bool bDrawDebug = false,
-		float DebugDrawLifeTime = 0.05f,
-		bool bResetHistory = false,
-		float MaxFrameGapSeconds = 0.25f);
+		const FWeaponHitDetectionParams& Params);
 };
