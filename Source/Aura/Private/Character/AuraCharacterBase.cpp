@@ -55,34 +55,36 @@ AAuraCharacterBase::AAuraCharacterBase()
 	GetMesh()->SetCollisionResponseToChannel(ECC_Projectile, ECR_Overlap);
 }
 
-FAttackMontageData AAuraCharacterBase::GetAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const
+FMeleeAttackMontageData AAuraCharacterBase::GetMeleeAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const
 {
-	for (FAttackMontageData AttackMontageData : AttackMontagesData)
+	for (const FMeleeAttackMontageData& AttackMontageData : MeleeAttackMontagesData)
 	{
 		if (AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
 		{
 			return AttackMontageData;
 		}
 	}
-	return FAttackMontageData();
+	return FMeleeAttackMontageData();
 }
 
 TArray<FName> AAuraCharacterBase::GetCombatSocketsByMontageTag_Implementation(const FGameplayTag& MontageTag) const
 {
-	for (const FAttackMontageData& AttackMontageData : AttackMontagesData)
+	// 近战：起止插槽构成刀身；远程：每个插槽各生成一发投射物。
+	// 两个数组分别配置、互不重叠，因此先查近战再查远程即可，不需要再用枚举区分。
+	for (const FMeleeAttackMontageData& AttackMontageData : MeleeAttackMontagesData)
 	{
-		if (!AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
-		{
-			continue;
-		}
-
-		// 近战：起止插槽构成刀身；远程：每个插槽各生成一发投射物
-		if (AttackMontageData.AttackType == EAttackType::Melee)
+		if (AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
 		{
 			return {AttackMontageData.BeginSocket, AttackMontageData.EndSocket};
 		}
+	}
 
-		return AttackMontageData.SocketNames;
+	for (const FRangedAttackMontageData& AttackMontageData : RangedAttackMontagesData)
+	{
+		if (AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
+		{
+			return AttackMontageData.SocketNames;
+		}
 	}
 
 	// 标签没匹配到（配置漏了，或调用方传错标签）：返回空数组，调用方自己决定降级

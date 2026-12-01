@@ -94,7 +94,8 @@ struct FAuraGameplayTags
 	FGameplayTag Effects_Death;			//角色死亡
 	
 	/** 能力标签,常用于AI行为树通过标签激活能力 */
-	FGameplayTag Abilities_Attack;
+	FGameplayTag Abilities_Attack_Melee;
+	FGameplayTag Abilities_Attack_Ranged;
 	
 	/** GameplayCue标签 */
 	FGameplayTag GameplayCue_MeleeImpact;

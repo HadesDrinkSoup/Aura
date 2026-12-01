@@ -258,9 +258,13 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 		FName("Effects.Death"),
 		FString(TEXT("死亡")));
 	
-	GameplayTags.Abilities_Attack = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Abilities.Attack"), 
-		FString(TEXT("攻击")));
+	GameplayTags.Abilities_Attack_Melee = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Attack.Melee"), 
+		FString(TEXT("近战攻击")));
+	
+	GameplayTags.Abilities_Attack_Ranged = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Attack.Ranged"), 
+		FString(TEXT("远程攻击")));
 	
 	
 	GameplayTags.GameplayCue_MeleeImpact = UGameplayTagsManager::Get().AddNativeGameplayTag(

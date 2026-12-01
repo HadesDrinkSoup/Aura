@@ -55,10 +55,13 @@ public:
 	/** 获取受到伤害时的血液效果 */
 	virtual UNiagaraSystem* GetBloodEffect_Implementation() const override {return BloodEffect;}
 	
-	/** 获取攻击动画蒙太奇 */
-	virtual TArray<FAttackMontageData> GetAttackMontagesData_Implementation() const override {return AttackMontagesData;}
+	/** 获取近战攻击动画蒙太奇 */
+	virtual TArray<FMeleeAttackMontageData> GetMeleeAttackMontagesData_Implementation() const override {return MeleeAttackMontagesData;}
 	
-	virtual FAttackMontageData GetAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
+	/** 获取远程攻击动画蒙太奇 */
+	virtual TArray<FRangedAttackMontageData> GetRangedAttackMontagesData_Implementation() const override {return RangedAttackMontagesData;}
+	
+	virtual FMeleeAttackMontageData GetMeleeAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
 	
 	/** 按蒙太奇标签获取该次攻击的检测/发射插槽 */
 	virtual TArray<FName> GetCombatSocketsByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
@@ -161,8 +164,16 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "武器溶解材质"))
 	TObjectPtr<UMaterialInstance> WeaponDissolveMaterialInstance;
 	
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "攻击动画蒙太奇数据"))
-	TArray<FAttackMontageData> AttackMontagesData;
+	/**
+	 * 近战攻击蒙太奇：只有起止插槽与命中音效，远程角色留空即可。
+	 * 与远程数组分开配置，不再需要逐条设置"攻击方式"枚举。
+	 */
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "近战攻击动画蒙太奇"))
+	TArray<FMeleeAttackMontageData> MeleeAttackMontagesData;
+
+	/** 远程攻击蒙太奇：每个条目按 SocketNames 各发射一发投射物，近战角色留空即可 */
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "远程攻击动画蒙太奇"))
+	TArray<FRangedAttackMontageData> RangedAttackMontagesData;
 	
 	/** 受击动画蒙太奇 */
 	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "受击动画"))

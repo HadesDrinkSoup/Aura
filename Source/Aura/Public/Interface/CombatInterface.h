@@ -14,14 +14,13 @@
 
 class UNiagaraSystem;
 
-UENUM(BlueprintType)
-enum class EAttackType : uint8 {
-	Ranged UMETA(DisplayName = "远程"),
-	Melee UMETA(DisplayName = "近战"),
-};
-
+/**
+ * 近战攻击蒙太奇数据。
+ * 近战一次挥砍只需要一条刀身轨迹，因此只需要起止插槽，不需要"远程插槽"字段。
+ * 角色身上用 MeleeAttackMontagesData 单独成组，与远程攻击互不干扰（不需要再配枚举区分）。
+ */
 USTRUCT(BlueprintType)
-struct FAttackMontageData
+struct FMeleeAttackMontageData
 {
 	GENERATED_BODY()
 	
@@ -33,23 +32,39 @@ struct FAttackMontageData
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "蒙太奇动画标签"))
 	FGameplayTag MontageTag = FGameplayTag();
 	
-	/** 攻击方式 */
-	UPROPERTY(EditDefaultsOnly, meta = (DisplayName = "攻击方式"))
-	EAttackType AttackType = EAttackType::Melee;
-	
-	/** 远程 */
-	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="远程插槽", EditCondition = "AttackType == EAttackType::Ranged", EditConditionHides))
-	TArray<FName> SocketNames;
-	
-	/** 近战 */
-	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测起点插槽", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
+	/** 近战检测起点插槽（刀柄侧） */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测起点插槽"))
 	FName BeginSocket;
-	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测终点插槽", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
+	
+	/** 近战检测终点插槽（刀尖侧） */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="近战检测终点插槽"))
 	FName EndSocket;
 	
-	/** 主要用于近战攻击，远程攻击音效请在生成的发射物类设置 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName="命中音效", EditCondition = "AttackType == EAttackType::Melee", EditConditionHides))
+	/** 命中音效；远程攻击的音效请在生成的发射物类设置 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName="命中音效"))
 	TObjectPtr<USoundBase> ImpactSound = nullptr;
+};
+
+/**
+ * 远程攻击蒙太奇数据。
+ * 一次施法可以在多个插槽各生成一发投射物，因此只保留 SocketNames。
+ */
+USTRUCT(BlueprintType)
+struct FRangedAttackMontageData
+{
+	GENERATED_BODY()
+	
+	/** 攻击动画蒙太奇 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "蒙太奇动画"))
+	TObjectPtr<UAnimMontage> Montage = nullptr;
+	
+	/** 蒙太奇事件标签 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "蒙太奇动画标签"))
+	FGameplayTag MontageTag = FGameplayTag();
+	
+	/** 远程生成插槽：每个插槽各生成一发投射物 */
+	UPROPERTY(EditDefaultsOnly, meta = (DisplayName="远程插槽"))
+	TArray<FName> SocketNames;
 };
 
 UINTERFACE(MinimalAPI, BlueprintType)
@@ -70,17 +85,23 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	AActor* GetAvatarActor();
 	
+	/** 获取近战攻击动画蒙太奇（角色只配置了远程攻击时返回空数组） */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	TArray<FAttackMontageData> GetAttackMontagesData() const;
+	TArray<FMeleeAttackMontageData> GetMeleeAttackMontagesData() const;
 	
+	/** 获取远程攻击动画蒙太奇（角色只配置了近战攻击时返回空数组） */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	FAttackMontageData GetAttackMontageDataByMontageTag(const FGameplayTag& MontageTag) const;
+	TArray<FRangedAttackMontageData> GetRangedAttackMontagesData() const;
+	
+	/** 按蒙太奇标签取近战攻击数据；标签匹配不到时返回默认结构体 */
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	FMeleeAttackMontageData GetMeleeAttackMontageDataByMontageTag(const FGameplayTag& MontageTag) const;
 	
 	/**
 	 * 按蒙太奇标签取"这一次攻击"用到的战斗插槽：
-	 *  - 近战返回 {BeginSocket, EndSocket}，交给 AttackHitDetection 扫刀身；
-	 *  - 远程返回 SocketNames，每个插槽生成一发投射物；
-	 *  - 标签在 AttackMontagesData 里匹配不到时返回空数组，由调用方决定怎么降级。
+	 *  - 先在近战数组里找：命中则返回 {BeginSocket, EndSocket}，交给 AttackHitDetection 扫刀身；
+	 *  - 再在远程数组里找：命中则返回 SocketNames，每个插槽生成一发投射物；
+	 *  - 两个数组都匹配不到时返回空数组，由调用方决定怎么降级。
 	 * 注意：必须带标签，不能按数组下标取——同一角色可以有多套攻击（例如食尸鬼左右手各一段）。
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)

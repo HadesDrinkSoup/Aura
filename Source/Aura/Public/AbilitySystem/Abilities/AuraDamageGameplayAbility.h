@@ -29,5 +29,5 @@ protected:
 	//这一击的数值：key 是 SetByCaller 用的标签（Bonus.Physical / Bonus.Magical / Damage.Element.*），
 	//value 是按技能等级取值的曲线。结算端按 key 分流到对应抗性
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Ability|Damage", meta = (DisplayName = "伤害加成类型"))
-	TMap<FGameplayTag, FScalableFloat> DamageTypes;
+	TMap<FGameplayTag, FScalableFloat> BonusTypes;
 };
