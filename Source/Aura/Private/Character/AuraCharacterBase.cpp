@@ -59,7 +59,7 @@ FAttackMontageData AAuraCharacterBase::GetAttackMontageDataByMontageTag_Implemen
 {
 	for (FAttackMontageData AttackMontageData : AttackMontagesData)
 	{
-		if (AttackMontageData.EventTag.MatchesTagExact(MontageTag))
+		if (AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
 		{
 			return AttackMontageData;
 		}
@@ -71,7 +71,7 @@ TArray<FName> AAuraCharacterBase::GetCombatSocketsByMontageTag_Implementation(co
 {
 	for (const FAttackMontageData& AttackMontageData : AttackMontagesData)
 	{
-		if (!AttackMontageData.EventTag.MatchesTagExact(MontageTag))
+		if (!AttackMontageData.MontageTag.MatchesTagExact(MontageTag))
 		{
 			continue;
 		}

@@ -119,16 +119,14 @@ struct FAuraGameplayTags
 	FGameplayTag InputTag_3;   // 数字键 3 — 技能槽位 3（当前无技能资产占用）
 	FGameplayTag InputTag_4;   // 数字键 4 — 技能槽位 4（当前无技能资产占用）
 	
-	/**
-	 * 动画tag
-     * 在关键帧上用 AnimNotify 发出 GameplayEvent，
-	 * 技能蓝图通过 WaitGameplayEvent 节点按这个 tag 接收
-	 */
-	FGameplayTag Events_Attack_WeaponTip;
-	FGameplayTag Events_Attack_WeaponEnd;
-	FGameplayTag Events_Attack_LeftHand;
-	FGameplayTag Events_Attack_RightHand;
-	FGameplayTag Events_Attack_End;
+	/** 动画tag */
+	FGameplayTag Montage_Attack_1;
+	FGameplayTag Montage_Attack_2;
+	FGameplayTag Montage_Attack_3;
+	FGameplayTag Montage_Attack_4;
+	FGameplayTag Montage_Attack_5;
+	FGameplayTag Montage_Attack_6;
+	FGameplayTag Montage_Attack_End;
 
 private:
 	/** 全局唯一实例：进程启动时零初始化（tag 均为空），由 InitializeNativeGameplayTags 填入真实值 */

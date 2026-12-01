@@ -30,8 +30,8 @@ struct FAttackMontageData
 	TObjectPtr<UAnimMontage> Montage = nullptr;
 	
 	/** 蒙太奇事件标签 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "事件标签"))
-	FGameplayTag EventTag = FGameplayTag();
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (DisplayName = "蒙太奇动画标签"))
+	FGameplayTag MontageTag = FGameplayTag();
 	
 	/** 攻击方式 */
 	UPROPERTY(EditDefaultsOnly, meta = (DisplayName = "攻击方式"))
