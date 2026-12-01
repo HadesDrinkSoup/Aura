@@ -13,6 +13,9 @@
 # Claude Code local settings
 .claude/
 
+# Cursor local settings
+.cursor/
+
 # Local design docs (kept on disk, not tracked)
 Docs/
 
