@@ -1,20 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraProjectileSpell.cpp
- * @brief 投射物技能：激活、服务器侧生成投射物并注入伤害 GE Spec。
- *
- * 要点：
- *  - 生成投射物（SpawnActor）只能发生在服务器；客户端那一次 SpawnProjectile 直接返回，
- *    由 GAS 复制过去的目标点驱动服务器端同一份技能实例生成；
- *  - 生成位置来自角色的远程攻击配置（FRangedAttackMontageData::SocketNames，每个插槽一发），
- *    朝向由"出生点 → 目标点"决定，本类不做射线检测/命中判定；
- *  - 用 SpawnActorDeferred + FinishSpawning，是为了在 BeginPlay（投射物在里面绑定 Overlap）之前
- *    就把 DamageEffectSpecHandle 填好，否则第一次命中时句柄还是空的；
- *  - 失败分支一律静默返回（除 ProjectileClass 未配置会打 Warning），不 EndAbility，
- *    避免技能因一次发射失败被取消。
- */
-
 #include "AbilitySystem/Abilities/AuraProjectileSpell.h"
 
 #include "Actor/AuraProjectile.h"
@@ -25,29 +10,10 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
-/**
- * 蓝图调用入口：向目标点发射投射物。
- * 本函数只做"端侧分流"：客户端直接返回，真正的生成统一在 SpawnProjectileOnServer。
- *
- * 客户端不需要、也不应该在这里补一个"请求"：
- *  - 技能是 Local Predicted，激活本身已由 GAS 复制到服务器（ServerTryActivateAbility）；
- *  - 目标点由 TargetDataUnderMouse 通过 ASC 的 ServerSetReplicatedTargetData 同步到服务器；
- *  - 服务器上同一份技能实例会再执行一次本函数（那一次 HasAuthority 为真），在那里生成。
- *
- * @param ProjectileTargetLocation 目标点的世界坐标，仅用于计算投射物朝向（不做命中判定）。
- *
- * 失败/降级分支：
- *  - AvatarActor 为空（技能还没 InitActorInfo 或已销毁）→ 静默返回；
- *  - 施法者没实现 ICombatInterface → 打一条 Warning 后返回（否则 Execute_ 取插槽位置会断言或给出零向量）；
- *  - 客户端 → 直接返回，不生成任何 Actor（客户端生成的东西不会被复制给别人）。
- */
-void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocation)
+void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocation, const bool bOverridePitch, const float Pitch)
 {
 	const AActor* AvatarActor = GetAvatarActorFromActorInfo();
-
-	// 客户端没有服务器权限：Actor 只能在服务器上生成，客户端生成的东西不会被复制给别人。
-	// 目标点会由 TargetDataUnderMouse 同步到服务器，服务器端那份技能实例随后会再调用本函数。
-	// 两个条件都要「或」：AvatarActor 为空时根本不能解引用；非权威端也不生成
+	
 	if (!AvatarActor || !AvatarActor->HasAuthority()) return;
 
 	if (!ProjectileClass)
@@ -56,19 +22,12 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		return;
 	}
 	
-	// 施法者没实现 ICombatInterface（例如 Avatar 还没换成 Aura 角色）时取不到插槽位置：
-	// Execute_ 内部对「非空」「实现了接口」各有一个 check，Development 下断言杀 PIE，
-	// Shipping 下 check 被编译掉则会静默返回 FVector::ZeroVector，投射物会从原点射出。
-	// Implements<> 和 Execute_ 的 check 用同一个判定（UClass::ImplementsInterface），
-	// 不像 Cast 到接口那样把蓝图里实现的接口判成 nullptr。
 	if (!AvatarActor->Implements<UCombatInterface>())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("%s: 施法者未实现 ICombatInterface，无法获取技能插槽位置"), *GetName());
 		return;
 	}
-	// 远程生成位置来自角色的远程攻击配置（FRangedAttackMontageData::SocketNames，每个插槽一发）。
-	// 本函数拿不到蒙太奇标签，因此取远程数组的第一条；需要按"这一次攻击"区分插槽时，
-	// 应改用 ICombatInterface::GetCombatSocketsByMontageTag。
+	
 	TArray<FName> CombatSockets;
 	const TArray<FRangedAttackMontageData> RangedAttackMontages = ICombatInterface::Execute_GetRangedAttackMontagesData(AvatarActor);
 	if (RangedAttackMontages.Num() > 0)
@@ -89,7 +48,11 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 			}
 		}
 		
-		const FRotator SpawnRotation = (ProjectileTargetLocation - SpawnLocation).Rotation();
+		FRotator SpawnRotation = (ProjectileTargetLocation - SpawnLocation).Rotation();
+		if (bOverridePitch)
+		{
+			SpawnRotation.Pitch = Pitch;
+		}
 		
 		FTransform SpawnTransform;
 		SpawnTransform.SetLocation(SpawnLocation);
@@ -124,7 +87,6 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		EffectContextHandle.AddHitResult(HitResult);
 
 		// 把"这一击是什么伤害"写进效果上下文，随 Spec 一起走：投射物真正命中时能力可能已经结束，
-		// 届时无法再访问能力实例上的 ElementType，只能靠上下文携带（GetElementType 由 UAuraAbilitySystemLibrary 提供）。
 		if (ElementType.IsValid())
 		{
 			UAuraAbilitySystemLibrary::SetElementType(EffectContextHandle, ElementType);

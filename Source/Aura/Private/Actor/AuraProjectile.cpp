@@ -10,8 +10,10 @@
  *    因此 Overlap 回调第一行就是 HasAuthority() 早退——客户端即使因为位置误差产生本地重叠也不会误伤。
  *  - 表现不给客户端"自己算"的机会，统一由 Multicast_OnHit 在服务端命中时广播：
  *    服务端 Destroy() 之后客户端的碰撞就不可靠了，靠本地碰撞播特效会漏播。
- *  - 去重手段是"命中即 Destroy()"，没有单独的 bHit 标志；Destroy 是帧末生效，
- *    所以严格意义上同一帧内多次 Overlap 都可能进入结算（详见回调处的说明）。
+ *  - 去重手段是"命中即 Destroy()"，同一帧内后续 Overlap 用 bHasHit 标志早退。
+ *  - 阵营过滤沿用原作者的做法（课程 17.7）：在开始命中处理之前用 IsFriend() 判断，
+ *    友军直接 return，让投射物穿过去——不播特效、不结算、不销毁。
+ *    该判断必须放在 bHasHit = true 之前，否则友军会把投射物"吃掉"。
  *  - 伤害数值不在本文件产生：Spec 由技能在生成阶段创建并注入（DamageEffectSpecHandle），
  *    投射物只负责"把它施加给被命中的 ASC"。
  */
@@ -51,7 +53,6 @@ AAuraProjectile::AAuraProjectile()
 	SphereComponent->SetCollisionObjectType(ECC_Projectile);
 	// QueryOnly：只做查询（Overlap/Sweep），不参与物理阻挡，也不会产生 Hit 事件
 	SphereComponent->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	SphereComponent->SetCollisionObjectType(ECC_WorldDynamic);
 	// 先全部忽略，再逐个打开需要的通道：白名单式配置，避免默认响应带来的意外重叠
 	SphereComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
 	SphereComponent->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Overlap);
@@ -113,14 +114,18 @@ void AAuraProjectile::BeginPlay()
 /**
  * 命中回调（绑定到 SphereComponent 的 OnComponentBeginOverlap）。
  *
- * 处理顺序刻意固定为：早退 → 过滤 → 计算命中点 → 广播表现 → 结算伤害 → 销毁。
+ * 处理顺序刻意固定为：早退 → 自身/Owner 过滤 → 阵营过滤 → 计算命中点 → 广播表现 → 结算伤害 → 销毁。
  * 广播放在结算之前，是为了让"特效/音效"和"伤害"在同一次网络批次里发出，
  * 客户端看到的表现不会比伤害慢；即便伤害因目标无 ASC 而跳过，表现依然播放。
  *
+ * 阵营过滤（原作者课程 17.7 的做法）：
+ *  - 用 IsFriend(EffectCauser, OtherActor) 判断，友军直接 return；
+ *  - 必须放在 bHasHit = true 之前：return 时不留下"已命中"标记，投射物继续飞行；
+ *  - 因此友军完全不会挡住投射物：不播命中特效/音效、不结算伤害、不 Destroy。
+ *
  * 已知风险：
- *  - 没有 bHit 标志，去重只靠末尾的 Destroy()。Destroy() 是标记待销毁、帧末处理，
- *    同一帧内与多个 Actor 重叠时回调可能被调用多次（可对多个目标结算），
- *    需要严格单次命中时应在函数开头加一个 bool 成员并提前 return。
+ *  - bHasHit 只在真正的命中路径上置位；Destroy() 是标记待销毁、帧末处理，
+ *    因此同一帧内与多个 Actor 重叠时，只有第一次回调会进入结算。
  *  - DamageEffectSpecHandle 由生成方注入；这里先判 IsValid 再解引用，无效时报 Warning 并跳过结算。
  */
 void AAuraProjectile::OnSphereComponentBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
@@ -147,6 +152,20 @@ void AAuraProjectile::OnSphereComponentBeginOverlap(UPrimitiveComponent* Overlap
 	{
 		return;
 	}
+	
+	// 判定用的是"这次伤害的发起者"（EffectCauser，即带 Player/Enemy 标签的玩家角色/敌人角色），
+	// 不是投射物自身——投射物没有阵营。
+	// 必须放在 bHasHit = true 之前：return 时不标记命中，投射物不会停住、不会爆炸、不会消失。
+	// 例外是 OtherActor == EffectCauser：玩家技能允许自伤（见 BeginPlay 的说明），不在此过滤。
+	if (DamageEffectSpecHandle.IsValid())
+	{
+		AActor* EffectCauser = DamageEffectSpecHandle.Data.Get()->GetContext().GetEffectCauser();
+		if (IsValid(EffectCauser) && OtherActor != EffectCauser&& UAuraAbilitySystemLibrary::IsFriend(EffectCauser, OtherActor))
+		{
+			return;   // 友军：不播特效、不结算、不 Destroy，继续飞行
+		}
+	}
+	// Spec 无效时无法判定阵营（属于配置错误），沿用旧逻辑按普通命中处理，在结算处报 Warning。
 
 	// 从这里开始算"这一次命中"：先落标志，保证同帧后续回调全部早退
 	bHasHit = true;
@@ -169,13 +188,14 @@ void AAuraProjectile::OnSphereComponentBeginOverlap(UPrimitiveComponent* Overlap
 	// 广播所有端：播放特效/音效、停止循环音效
 	Multicast_OnHit(ImpactLocation, ImpactNormal);
 	
-	// 只有带 GAS 的目标才结算伤害：打在墙、地板、可破坏物上时这里静默跳过，但特效照播
+	// 只有带 GAS 的目标才结算伤害：打在墙、地板、可破坏物上时这里静默跳过，但特效照播。
+	// 阵营过滤已在函数开头完成，走到这里的目标只可能是施法者自己（自伤）或敌方。
 	// （UAbilitySystemBlueprintLibrary 未在本文件显式 include，依赖其它头文件间接引入）
 	if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor))
 	{
 		// 生成方（UAuraProjectileSpell）漏赋值时这里曾经直接解引用 Data 崩溃；
 		// 现在改成显式判空并报出来：法术配置错误不应该表现为一次 Source 崩。
-		if (DamageEffectSpecHandle.IsValid() && !UAuraAbilitySystemLibrary::IsFriend(DamageEffectSpecHandle.Data.Get()->GetContext().GetEffectCauser(), OtherActor))
+		if (DamageEffectSpecHandle.IsValid())
 		{
 			TargetASC->ApplyGameplayEffectSpecToSelf(*DamageEffectSpecHandle.Data.Get());
 		}
