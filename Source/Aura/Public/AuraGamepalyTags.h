@@ -96,6 +96,7 @@ struct FAuraGameplayTags
 	/** 能力标签,常用于AI行为树通过标签激活能力 */
 	FGameplayTag Abilities_Attack_Melee;
 	FGameplayTag Abilities_Attack_Ranged;
+	FGameplayTag Abilities_Summon;
 	
 	/** GameplayCue标签 */
 	FGameplayTag GameplayCue_MeleeImpact;

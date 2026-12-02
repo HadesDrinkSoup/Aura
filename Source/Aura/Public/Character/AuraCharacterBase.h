@@ -61,6 +61,13 @@ public:
 	/** 获取远程攻击动画蒙太奇 */
 	virtual TArray<FRangedAttackMontageData> GetRangedAttackMontagesData_Implementation() const override {return RangedAttackMontagesData;}
 	
+	/** 获取下属数量 */
+	virtual int32 GetMinionsCount_Implementation() const override {return MinionsCount;}
+	
+	/** 增加下属数量 */
+	virtual void AddMinionsCount_Implementation(const int32 Num = 1) override {MinionsCount += Num;};
+	
+	/** 通过蒙太奇标签获取近战攻击蒙太奇数据 */
 	virtual FMeleeAttackMontageData GetMeleeAttackMontageDataByMontageTag_Implementation(const FGameplayTag& MontageTag) const override;
 	
 	/** 按蒙太奇标签获取该次攻击的检测/发射插槽 */
@@ -190,6 +197,9 @@ private:
 	/** 将死亡复制到所有客户端 */
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastHandleDeath();
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "下属数量"))
+	int32 MinionsCount = 0;
 	
 	bool bIsDead= false;
 };

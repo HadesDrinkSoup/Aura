@@ -97,29 +97,34 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	FMeleeAttackMontageData GetMeleeAttackMontageDataByMontageTag(const FGameplayTag& MontageTag) const;
 	
-	/**
-	 * 按蒙太奇标签取"这一次攻击"用到的战斗插槽：
-	 *  - 先在近战数组里找：命中则返回 {BeginSocket, EndSocket}，交给 AttackHitDetection 扫刀身；
-	 *  - 再在远程数组里找：命中则返回 SocketNames，每个插槽生成一发投射物；
-	 *  - 两个数组都匹配不到时返回空数组，由调用方决定怎么降级。
-	 * 注意：必须带标签，不能按数组下标取——同一角色可以有多套攻击（例如食尸鬼左右手各一段）。
-	 */
+	/** 按蒙太奇标签取"这一次攻击"用到的战斗插槽*/
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	TArray<FName> GetCombatSocketsByMontageTag(const FGameplayTag& MontageTag) const;
+	
+	/** 获取下属数量 */
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	int32 GetMinionsCount() const;
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void AddMinionsCount(int32 Num = 1);
+	
+	/** 获取受击动画蒙太奇 */
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	UAnimMontage* GetHitReactMontage();
+	
+	/** 获取受伤时的血液效果 */
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	UNiagaraSystem* GetBloodEffect() const;
 	
 	/** 让角色转向指定目标点；在蓝图中实现， */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void UpdateFacingTarget(const FVector& TargetLocation);
 	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	UAnimMontage* GetHitReactMontage();
-	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	UNiagaraSystem* GetBloodEffect() const;
-	
+	/** 是否死亡 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	bool IsDead() const;
 	
+	/** 死亡 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void Death();
 };
