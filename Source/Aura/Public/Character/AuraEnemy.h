@@ -90,7 +90,7 @@ protected:
 	float LifeSpan = 5.f;
 	
 	/** 头顶血条的 WidgetComponent；构造时挂到根组件上，由蓝图指定 WidgetClass 与显示参数 */
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Enemy|Defaults")
+	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UWidgetComponent> HealthBar;
 	
 	/** 血条控制器类（TSubclassOf 是"类"不是实例，运行时需 NewObject 才能拿到对象） */

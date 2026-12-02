@@ -80,6 +80,7 @@ void AAuraEnemy::PossessedBy(AController* NewController)
 	AIController->GetBlackboardComponent()->InitializeBlackboard(*BehaviorTree->GetBlackboardAsset());
 	AIController->RunBehaviorTree(BehaviorTree);
 	AIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), bHitReacting);
+	AIController->GetBlackboardComponent()->SetValueAsBool(FName("IsRangedAttack"), CharacterClass == ECharacterClass::Elementalist || CharacterClass == ECharacterClass::Ranger);
 }
 
 // -----------------------------------------------------------------------------
