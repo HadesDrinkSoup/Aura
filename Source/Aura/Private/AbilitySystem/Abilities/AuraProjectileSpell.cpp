@@ -8,7 +8,6 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Engine/World.h"
-#include "HAL/IConsoleManager.h"
 
 void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocation, const bool bOverridePitch, const float Pitch)
 {
@@ -49,6 +48,7 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		}
 		
 		FRotator SpawnRotation = (ProjectileTargetLocation - SpawnLocation).Rotation();
+		SpawnRotation.Pitch = 0.0f;
 		if (bOverridePitch)
 		{
 			SpawnRotation.Pitch = Pitch;
