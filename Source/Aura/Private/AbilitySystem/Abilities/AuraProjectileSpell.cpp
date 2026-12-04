@@ -48,7 +48,6 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		}
 		
 		FRotator SpawnRotation = (ProjectileTargetLocation - SpawnLocation).Rotation();
-		SpawnRotation.Pitch = 0.0f;
 		if (bOverridePitch)
 		{
 			SpawnRotation.Pitch = Pitch;

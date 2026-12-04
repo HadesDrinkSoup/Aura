@@ -57,7 +57,6 @@ void AAuraCharacter::PossessedBy(AController* NewController)
 	InitActorInfo();
 	AddCharacterAbilities();
 }
-
 /**
  * 客户端侧初始化入口：PlayerState 复制到达时触发。
  * 与 PossessedBy 的时序不保证谁先，因此同样调用 InitActorInfo（由幂等标志去重）。

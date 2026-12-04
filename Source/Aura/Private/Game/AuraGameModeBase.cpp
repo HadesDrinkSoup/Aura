@@ -1,14 +1,6 @@
 // Study Game Ability System _Hades
-//
-// @file  AuraGameModeBase.cpp
-// @brief 战斗关 GameMode：持有全局静态数据（职业配置表）。
-//
-// 静态数据挂在本类的 BP 默认值上。
-// 注意：GameMode 是服务器专属对象，客户端拿不到（见 AuraAbilitySystemLibrary 的说明）。
 
 #include "Game/AuraGameModeBase.h"
-
-#include "AbilitySystem/Data/CharacterClassInfo.h"
 
 /**
  * 取职业配置表。
