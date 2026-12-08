@@ -7,6 +7,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "Aura/Aura.h"
+#include "CollisionQueryParams.h"
 #include "Engine/World.h"
 
 void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocation, const bool bOverridePitch, const float Pitch)
@@ -35,6 +37,38 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 	}
 	TArray<USkeletalMeshComponent*> Meshes;
 	AvatarActor->GetComponents<USkeletalMeshComponent>(Meshes);
+
+	// 角色到瞄准点之间若隔着实体，就把落点收回到阻挡物表面。
+	// 理由：淡出的墙只是"视觉透明"（材质按相机距离溶解），碰撞依然是实心的；
+	// 光标射线跳过淡出物后，瞄准点会落在墙后，直接按该点发射就会穿墙。
+	// 这里用"角色位置 → 瞄准点"的 Click 射线做最终裁决，与玩家看到的"站在墙这边"一致。
+	const FVector AvatarLocation = AvatarActor->GetActorLocation();
+	FVector TargetLocation = ProjectileTargetLocation;
+	FHitResult AimBlockingHit;
+	FCollisionQueryParams AimParams(SCENE_QUERY_STAT(AuraProjectileAimLineOfSight), false);
+	AimParams.AddIgnoredActor(AvatarActor);
+	if (const AActor* OwningActor = GetOwningActorFromActorInfo())
+	{
+		AimParams.AddIgnoredActor(OwningActor);
+	}
+	const bool bAimBlocked = GetWorld()->LineTraceSingleByChannel(
+		AimBlockingHit, AvatarLocation, ProjectileTargetLocation, ECC_Click, AimParams);
+	if (bAimBlocked)
+	{
+		TargetLocation = AimBlockingHit.ImpactPoint;
+	}
+
+	if (bAimBlocked && FVector::DistSquared(AvatarLocation, TargetLocation) < 1.f)
+	{
+		// 退化情况：阻挡面正好贴在角色身上，方向无从计算，退回角色正前方
+		TargetLocation = AvatarLocation + AvatarActor->GetActorForwardVector() * 100.f;
+	}
+
+	// 贴墙开火时武器插槽可能已经越过阻挡面（甚至落在墙后），必须把出生点收回来，
+	// 否则投射物一开始就在墙的另一侧，看起来就是"穿墙"。
+	const FVector AimDirection = (TargetLocation - AvatarLocation).GetSafeNormal();
+	const float BlockerDistance = bAimBlocked ? FVector::Dist(AvatarLocation, TargetLocation) : 0.f;
+
 	for (const FName& Socket : CombatSockets)
 	{
 		FVector SpawnLocation = FVector::ZeroVector;
@@ -46,8 +80,17 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 				break;
 			}
 		}
+
+		if (bAimBlocked)
+		{
+			const float MuzzleAdvance = FVector::DotProduct(SpawnLocation - AvatarLocation, AimDirection);
+			if (MuzzleAdvance > BlockerDistance - 40.f)
+			{
+				SpawnLocation = AvatarLocation + AimDirection * FMath::Max(10.f, BlockerDistance - 100.f);
+			}
+		}
 		
-		FRotator SpawnRotation = (ProjectileTargetLocation - SpawnLocation).Rotation();
+		FRotator SpawnRotation = (TargetLocation - SpawnLocation).Rotation();
 		if (bOverridePitch)
 		{
 			SpawnRotation.Pitch = Pitch;
@@ -82,7 +125,7 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		Actors.Add(Projectile);
 		EffectContextHandle.AddActors(Actors);
 		FHitResult HitResult;
-		HitResult.Location = ProjectileTargetLocation;
+		HitResult.Location = TargetLocation;
 		EffectContextHandle.AddHitResult(HitResult);
 
 		// 把"这一击是什么伤害"写进效果上下文，随 Spec 一起走：投射物真正命中时能力可能已经结束，

@@ -25,7 +25,7 @@ class UWidgetComponent;
  * 敌方角色 —— 可被玩家光标检测并高亮
  *
  * 继承链：ACharacter → AAuraCharacterBase（带 Weapon 骨骼网格组件）→ AAuraEnemy
- * 接口：IEnemyInterface，由 AuraPlayerController::CursorTrace() 驱动高亮切换
+ * 接口：IEnemyInterface，由 AuraPlayerController::UpdateCursorTarget() 驱动高亮切换
  */
 UCLASS()
 class AURA_API AAuraEnemy : public AAuraCharacterBase, public IEnemyInterface
@@ -34,8 +34,7 @@ class AURA_API AAuraEnemy : public AAuraCharacterBase, public IEnemyInterface
 public:
 	/**
 	 * 配置两件事：
-	 *  1. 骨骼网格的 Visibility 通道设为 Block，让光标射线（ECC_Visibility）能命 中敌人；
-	 *  2. 自建 ASC / AttributeSet / 血条组件（玩家角色是借用 PlayerState 的 ASC，这里相反）。
+	 *  1. 自建 ASC / AttributeSet / 血条组件（玩家角色是借用 PlayerState 的 ASC，这里相反）。
 	 * ASC 用 Minimal 复制模式：敌人不需要把完整 GE 信息发给所有客户端，
 	 * 只要让客户端看到表现（血量、Buff）即可，能显著降低带宽。
 	 */

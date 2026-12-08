@@ -21,6 +21,8 @@
 // 备注：FGameplayAbilityTargetData_SingleTargetHit、FGameplayAbilityTargetDataHandle 等类型来自
 //       Abilities/GameplayAbilityTargetTypes.h，由 AbilityTask.h 间接包含，无需再写 include。
 #include "GameFramework/Character.h"	// ACharacter：判断光标命中的是不是"角色"，并取它的中心点
+#include "Aura/Aura.h"				// ECC_Click：点击射线专用通道
+#include "Player/AuraPlayerController.h" // TraceCursorUnderMouse：与光标高亮共用"跳过已淡出遮挡物"的瞄准规则
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 第 0 步：工厂函数 —— 只做"创建对象 + 注册进技能"，不做任何业务逻辑
@@ -104,17 +106,32 @@ void UTargetDataUnderMouse::SendMouseCursorData() const
 	FScopedPredictionWindow ScopedPrediction(AbilitySystemComponent.Get());
 	
 	// 2.2 取当前角色信息里的玩家控制器；再用它把"鼠标屏幕坐标"反投影到世界里做射线检测。
-	//     ECC_Visibility = 只检测对 Visibility 通道有响应的物体：地面默认 Block，会挡住射线；
-	//     但角色的 Pawn / CharacterMesh 碰撞配置默认忽略 Visibility（见 AuraCharacterBase 构造函数），
-	//     必须显式把角色碰撞体对 Visibility 的响应设为 Block，否则射线会直接穿过角色打到地面；
-	//     bTraceComplex=false 用简单碰撞，性能更好；
-	//     命中结果全部写进 CursorHit（HitActor、ImpactPoint、Trace Start/End、骨骼名等）。
-	//     注意：这里没有判空 PC。LocalController 路径通常一定带有效 PlayerController
-	//     （能拿到鼠标的设备才有本地控制权）；只有"本地控制但没有 PlayerController"的 Pawn
-	//     才会在这里空指针，本项目的 GA_FireBall 只由玩家角色触发，因此没有加判空。
+	//     检测走 AAuraPlayerController::TraceCursorUnderMouse（而不是 GetHitResultUnderCursor）：
+	//     它用 LineTraceMultiByChannel 检查 Click 通道上的命中，并按 UAuraFadeSubsystem 的判定
+	//     跳过此刻已经透明（淡出）的墙——这样透过半透明的墙也能瞄准墙后的敌人，且与鼠标高亮
+	//     使用完全相同的目标选择规则（见 AuraPlayerController.h 中 TraceCursorUnderMouse 的说明）。
+	//     ECC_Click 只检测对 Click 通道有响应的物体：地面默认 Block 会挡住射线；
+	//     角色的 Pawn / CharacterMesh 碰撞体由 AuraCharacterBase 构造函数显式设为 Block，
+	//     否则射线会直接穿过角色打到地面。
 	const APlayerController* PC = Ability->GetCurrentActorInfo()->PlayerController.Get();
+	if (!PC) return;
+
 	FHitResult CursorHit;
-	PC->GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
+	if (const AAuraPlayerController* AuraPC = Cast<AAuraPlayerController>(PC))
+	{
+		// 反投影失败时 TraceCursorUnderMouse 不会写入有效落点，此时必须放弃本次采集：
+		// 否则会把默认的 (0,0,0) 当成落点同步给服务器，投射物朝世界原点飞
+		const EAuraCursorTraceResult TraceResult = AuraPC->TraceCursorUnderMouse(CursorHit);
+		if (TraceResult == EAuraCursorTraceResult::Invalid) return;
+		// 指向天空、且"与角色水平面求交"也拿不到点（相机几乎水平）时，Location 仍是默认的 (0,0,0)：
+		// 这种"没有落点"的数据同样不该发出去
+		if (TraceResult != EAuraCursorTraceResult::Hit && CursorHit.Location.IsNearlyZero()) return;
+	}
+	else
+	{
+		// 兜底：控制器不是 Aura 子类时退回引擎的单次光标检测
+		PC->GetHitResultUnderCursor(ECC_Click, false, CursorHit);
+	}
 	
 	// 2.3 命中角色时把落点收敛到角色中心点。
 	//     鼠标射线命中角色时，ImpactPoint/Location 落在"模型朝向摄像机那一侧的表面"上；

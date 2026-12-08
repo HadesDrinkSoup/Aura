@@ -5,7 +5,7 @@
  * @brief 玩家控制器声明 —— 处理鼠标光标高亮追踪与 WASD 移动输入。
  *
  * 职责：
- * - PlayerTick 中每帧调用 CursorTrace()，通过碰撞检测追踪光标下方的敌人，自动调用高亮/取消高亮接口。
+ * - PlayerTick 中每帧调用 UpdateCursorTarget()，通过碰撞检测追踪光标下方的敌人，自动调用高亮/取消高亮接口。
  * - 使用 Enhanced Input 系统将 MoveAction 绑定到 Move()，实现基于控制器朝向的世界空间移动。
  */
 
@@ -16,7 +16,6 @@
 #include "AuraPlayerController.generated.h"
 
 class UFloatingTextWidgetComponent;
-class ACharacter;
 class UAuraAbilitySystemComponent;
 struct FGameplayTag;
 class UAuraInputConfig;
@@ -26,10 +25,27 @@ class UInputAction;
 struct FInputActionValue;
 
 /**
+ * 光标射线的结果。
+ * 用返回值而不是额外出参表达状态，是因为调用方需要区分四种情况，
+ * 而"有没有打中东西"不能从命中结果反推（全部淡出时最终一轮射线可能 0 命中）。
+ */
+enum class EAuraCursorTraceResult : uint8
+{
+	/** 光标反投影失败（窗口失焦、鼠标不在视口内）：本帧应整体忽略，不要清空高亮/目标 */
+	Invalid,
+	/** 射线上没有任何 Click 命中：光标指向天空或没有碰撞的区域 */
+	Nothing,
+	/** 有命中，但全部处于淡出状态，墙后也没有别的东西 */
+	FadedOnly,
+	/** 找到第一个未淡出的命中，OutValidHit 有效 */
+	Hit
+};
+
+/**
  * 玩家控制器 —— Enhanced Input 驱动的 WASD/摇杆移动 + 光标敌方高亮
  * 网络：bReplicates = true，可被复制到远程客户端
  * 输入：Enhanced Input → MoveAction → Move()
- * 高亮：每帧 CursorTrace() 投射射线，在 IEnemyInterface 上调用 HighlightActor / UnHighlightActor
+ * 高亮：每帧 UpdateCursorTarget() 投射射线，在 IEnemyInterface 上调用 HighlightActor / UnHighlightActor
  */
 UCLASS()
 class AURA_API AAuraPlayerController : public APlayerController
@@ -38,22 +54,23 @@ class AURA_API AAuraPlayerController : public APlayerController
 public:
 	AAuraPlayerController();
 
-	/** 每帧驱动 CursorTrace 以更新光标下方目标的高亮状态 */
+	/** 每帧驱动 UpdateCursorTarget 以更新光标下方目标的高亮状态 */
 	virtual void PlayerTick(float DeltaTime) override;
 
 	/** 伤害飘字 —— 只在本地客户端执行：由本地客户端上的 GC_Damage 直接调用，在目标角色身上创建浮动数字 */
 	UFUNCTION(BlueprintCallable, Category = "Aura|PlayerController")
 	void ShowFloatingText(float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit);
-	
+
 	/**
-	 * 取当前光标下方的敌人 Actor（CursorTrace 每帧维护的 CurrentActor）。
-	 * 对外只暴露成 AActor*：IEnemyInterface 不是 UObject 派生，蓝图侧无法直接持有，
-	 * 调用方需要时自行 Cast 到具体敌人类型（如 AAuraEnemy）再取血条控制器。
-	 * 返回 nullptr 的情形：光标下没有 Actor、命中的 Actor 没有实现 IEnemyInterface，
-	 * 或在本帧的射线没有遮挡命中（CursorTrace 会提前 return，CurrentActor 保持上一帧值）。
+	 * 沿光标射线检测目标，跳过"此刻已经淡出（透明）"的物体。
+	 * 淡出判定集中在 UAuraFadeSubsystem（按"命中点到相机的距离"与材质参数比较），
+	 * 光标高亮（UpdateCursorTarget）与技能瞄准（TargetDataUnderMouse）共用这一套规则，
+	 * 保证"能点到的"与"能瞄准到的"完全一致。
+	 * @param OutValidHit 第一个未淡出的命中。返回 Invalid / Nothing / FadedOnly 时 bBlockingHit=false，
+	 *                    但 Location 可能已被填成"光标射线与角色所在水平面"的交点（技能瞄准的兜底落点）
 	 */
-	UFUNCTION(BlueprintPure, Category = "Aura|Player|Cursor", meta = (DisplayName = "获取光标下的敌人"))
-	AActor* GetCursorTargetActor() const;
+	EAuraCursorTraceResult TraceCursorUnderMouse(FHitResult& OutValidHit) const;
+	
 protected:
 	
 	/** 配置鼠标光标、输入模式（Game & UI）、注册 AuraContext 映射上下文 */
@@ -70,10 +87,10 @@ private:
 	void Move(const FInputActionValue &Value);
 
 	/**
-	 * 每帧从光标位置投射 Visibility 射线，检测下方 Actor 是否实现了 IEnemyInterface，
+	 * 每帧从光标位置投射 Click 射线，检测下方 Actor 是否实现了 IEnemyInterface，
 	 * 并据此切换高亮状态。详见 .cpp 中的 4 种情况表。
 	 */
-	void CursorTrace();
+	void UpdateCursorTarget();
 
 	/**
 	 * 能力输入回调（由 BindAbilityActions 绑定，携带对应 GameplayTag）。

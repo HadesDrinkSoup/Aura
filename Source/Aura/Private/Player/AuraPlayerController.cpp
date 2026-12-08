@@ -23,6 +23,12 @@
 #include "Interface/EnemyInterface.h"
 #include "Player/AuraPlayerState.h"
 #include "UI/Widget/WidgetComponent/FloatingTextWidgetComponent.h"
+#include "Aura/Aura.h"
+#include "World/AuraFadeSubsystem.h"
+// 相机遮挡检测需要用到相机位置、射线查询与 PrimitiveComponent 的碰撞响应接口
+#include "Camera/PlayerCameraManager.h"
+#include "Components/PrimitiveComponent.h"
+#include "Engine/World.h"
 
 // -----------------------------------------------------------------------------
 // 构造 & 初始化
@@ -37,7 +43,9 @@ AAuraPlayerController::AAuraPlayerController()
 void AAuraPlayerController::PlayerTick(const float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
-	CursorTrace();
+	// 光标高亮：TraceCursorUnderMouse 会向 UAuraFadeSubsystem 询问"这个命中点此刻是否处于淡出状态"，
+	// 已经透明（可透视）的墙不会再抢走点击
+	UpdateCursorTarget();
 }
 
 void AAuraPlayerController::ShowFloatingText(const float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit)
@@ -128,16 +136,102 @@ void AAuraPlayerController::Move(const FInputActionValue &Value)
 	}
 }
 
-void AAuraPlayerController::CursorTrace()
+EAuraCursorTraceResult AAuraPlayerController::TraceCursorUnderMouse(FHitResult& OutValidHit) const
 {
-	// 每帧从光标位置投射射线，检测下方是否有实现了 IEnemyInterface 的 Actor
-	FHitResult CursorHitResult;
-	GetHitResultUnderCursor(ECC_Visibility, false, CursorHitResult);
-	if (!CursorHitResult.bBlockingHit) return;
+	// 从屏幕光标反投影出一条世界空间射线。
+	// 光标射线只认 Click 通道（不是 Visibility：Visibility 还要留给 AI 视线等其它逻辑）。
+	//
+	// 关于"淡出的墙"：视觉透明由材质渲染但碰撞仍在，所以这里要跳过"此刻透明"的墙。
+	// 该判定不在这里猜，统一交给 UAuraFadeSubsystem（按"命中点到相机的距离"与材质参数比较）。
+	FVector WorldLocation, WorldDirection;
+	if (!DeprojectMousePositionToWorld(WorldLocation, WorldDirection)) return EAuraCursorTraceResult::Invalid;
+
+	const FVector TraceEnd = WorldLocation + WorldDirection * 100000.f;
+
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(AuraCursorTrace), false);
+	// 光标射线忽略自己：否则鼠标移到角色身上时，射线会先停在自身胶囊上，把"瞄准点"变成自己
+	if (const APawn* ControlledPawn = GetPawn())
+	{
+		QueryParams.AddIgnoredActor(ControlledPawn);
+	}
+
+	const UAuraFadeSubsystem* FadeSubsystem = UAuraFadeSubsystem::Get(GetWorld());
+	// 判定口径必须与材质一致：材质按"像素到相机的距离"溶解，所以这里也取相机位置，
+	// 而不是反投影射线起点（两者在同一位置时才是等价的，分开写清楚避免以后改错）
+	const FVector ViewLocation = PlayerCameraManager ? PlayerCameraManager->GetCameraLocation() : WorldLocation;
+
+	OutValidHit.Reset();
+	// 任意一轮射线命中过东西就置 true：用来区分"光标指向虚空"与"命中的全是淡出物"
+	bool bHitAnything = false;
+
+	TArray<FHitResult> CursorHits;
+	// 引擎的多重检测遇到第一个 Blocking 命中就停止收集，看不到墙后的目标；
+	// 因此命中淡出物时把它加入忽略列表后重打一条射线，直到第一个"未淡出"的命中。
+	// 上限防止极端情况下（大量叠在一起的淡出物）死循环。
+	for (int32 Iteration = 0; Iteration < 16; ++Iteration)
+	{
+		CursorHits.Reset();
+		GetWorld()->LineTraceMultiByChannel(CursorHits, WorldLocation, TraceEnd, ECC_Click, QueryParams);
+		if (CursorHits.Num() == 0) break;
+		bHitAnything = true;
+
+		// 命中结果按距离由近到远排列，第一个就是这条射线上最近的阻挡物
+		const FHitResult& NearestHit = CursorHits[0];
+		UPrimitiveComponent* HitComponent = NearestHit.GetComponent();
+		// 是否"此刻透明"统一由 UAuraFadeSubsystem 回答：它比较"命中点到相机的距离"与材质参数，
+		// 所以半面墙淡出时只有真正透明的那一段能点穿，与材质逐像素的结果保持一致
+		const bool bFaded = FadeSubsystem && HitComponent
+			&& FadeSubsystem->IsFadedAt(HitComponent, NearestHit.ImpactPoint, ViewLocation);
+		if (!bFaded)
+		{
+			OutValidHit = NearestHit;
+			break;
+		}
+
+		// 该像素处已经是透明的墙：忽略整个组件再打一次，继续找它后面的目标
+		QueryParams.AddIgnoredComponent(HitComponent);
+	}
+
+	if (OutValidHit.bBlockingHit) return EAuraCursorTraceResult::Hit;
+
+	// 没有有效命中（光标指向天空，或淡出墙后既没有敌人也没有地面）时，
+	// 退化成"光标射线与角色所在水平面的交点"：技能落点仍然沿玩家所指的方向，
+	// 而不是默认的 (0,0,0)——后者会让投射物朝世界原点乱飞。
+	// 这只是一个兜底落点：bBlockingHit 仍为 false，高亮路径不会把它当成目标。
+	if (const APawn* ControlledPawn = GetPawn())
+	{
+		const float PlaneZ = ControlledPawn->GetActorLocation().Z;
+		if (!FMath::IsNearlyZero(WorldDirection.Z, 0.001f))
+		{
+			const float IntersectT = (PlaneZ - WorldLocation.Z) / WorldDirection.Z;
+			if (IntersectT > 0.f)
+			{
+				OutValidHit.Location = WorldLocation + WorldDirection * IntersectT;
+				OutValidHit.ImpactPoint = OutValidHit.Location;
+				OutValidHit.TraceStart = WorldLocation;
+				OutValidHit.TraceEnd = OutValidHit.Location;
+			}
+		}
+	}
+
+	return bHitAnything ? EAuraCursorTraceResult::FadedOnly : EAuraCursorTraceResult::Nothing;
+}
+
+void AAuraPlayerController::UpdateCursorTarget()
+{
+	// 沿光标射线多重检测，跳过"已淡出"的遮挡物；规则与技能瞄准共用（见 TraceCursorUnderMouse）
+	FHitResult CursorHit;
+	const EAuraCursorTraceResult TraceResult = TraceCursorUnderMouse(CursorHit);
+	// 反投影失败（例如窗口失去焦点）：本帧不参与高亮判定，保持上一帧状态
+	if (TraceResult == EAuraCursorTraceResult::Invalid) return;
+	// 光标指向天空 / 无碰撞区域：保持上一帧结论，与旧实现一致
+	if (TraceResult == EAuraCursorTraceResult::Nothing) return;
+	// 剩下的可能是 Hit，也可能是 FadedOnly（命中的全是淡出物、墙后没有东西）。
+	// 后者 GetActor() 为空，交给下面的比较逻辑正常清空高亮即可。
 
 	// 帧状态：保存上一帧命中的 Actor，更新当前帧命中
 	LastActor = CurrentActor;
-	CurrentActor = Cast<IEnemyInterface>(CursorHitResult.GetActor());
+	CurrentActor = Cast<IEnemyInterface>(CursorHit.GetActor());
 
 	// --- 高亮状态切换逻辑 ---
 	// 仅当目标发生变化时才更新高亮：先取消旧目标，再高亮新目标
@@ -152,18 +246,6 @@ void AAuraPlayerController::CursorTrace()
 			CurrentActor->HighlightActor();
 		}
 	}
-}
-
-/**
- * 把 CursorTrace 维护的接口指针还原成 Actor。
- * IEnemyInterface 是纯 C++ 接口类（不是 UObject 派生），蓝图/通用代码拿不到它，
- * 所以这里先用 Cast<UObject> 取回实现者本体，再 Cast 成 AActor。
- * 不做任何射线检测——结果就是上一帧 CursorTrace 的结论，保证调用方看到的目标
- * 与高亮状态是同一个敌人（同帧一致）。
- */
-AActor* AAuraPlayerController::GetCursorTargetActor() const
-{
-	return CurrentActor ? Cast<AActor>(Cast<UObject>(CurrentActor)) : nullptr;
 }
 
 // -----------------------------------------------------------------------------

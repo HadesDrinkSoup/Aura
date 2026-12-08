@@ -34,10 +34,7 @@
 
 AAuraEnemy::AAuraEnemy()
 {
-	// 将骨骼网格的 Visibility 通道设置为 Block，使 AuraPlayerController::CursorTrace()
-	// 中的 GetHitResultUnderCursor(ECC_Visibility) 能够命中该敌人
-	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-	
+	// 角色胶囊体/网格体对 Visibility 与 Click 的响应已由基类 AAuraCharacterBase 构造函数统一设置
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
 	bUseControllerRotationYaw = false;
@@ -134,7 +131,7 @@ void AAuraEnemy::InitHealthBar()
 }
 
 /**
- * 被 AuraPlayerController::CursorTrace() 在"光标刚移入该敌人"时调用一次。
+ * 被 AuraPlayerController::UpdateCursorTarget() 在"光标刚移入该敌人"时调用一次。
  * 角色本体与武器分开设置：Weapon 是独立的骨骼网格组件，不跟随 GetMesh 的渲染开关。
  * 模板值（Stencil）只需在开启时写入，关闭时不必重置——后处理材质只在 CustomDepth 开启时采样。
  */

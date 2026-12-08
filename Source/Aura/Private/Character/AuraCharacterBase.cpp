@@ -38,18 +38,22 @@ AAuraCharacterBase::AAuraCharacterBase()
 	// 相机通道忽略胶囊体，防止俯视角下相机贴到角色身上
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 
-	// 光标射线（GetHitResultUnderCursor(ECC_Visibility)）只能命中对 Visibility 通道 Block 的物体，
-	// 而引擎默认的 Pawn / CharacterMesh 碰撞配置都把 Visibility 设为 Ignore
-	// （见 Config/DefaultEngine.ini:115 的 Pawn、:117 的 CharacterMesh），
-	// 结果就是所有角色对光标射线都是"透明"的。敌人此前在 AuraEnemy 构造函数里单独打开了
-	// 网格体的 Visibility 响应，玩家角色却没有：瞄准另一个玩家时射线会直接穿过对方身体打中地面，
-	// 落点自然变成他脚下的地板。
-	// 这里在基类统一打开：胶囊体保证"点到即选中"（简单碰撞始终存在，不依赖网格体的 PhysicsAsset），
-	// 网格体保证身体边缘、四肢等超出胶囊体的部分也能命中。
+	// Visibility 通道保持 Block：不是给光标高亮用的（高亮走 Click），
+	// 而是因为引擎的 AI 视线（AIPerception 的 Sight 默认用 Visibility 做射线）、
+	// 召唤技能的地面检测（AuraSummonAbility）等其它逻辑仍依赖角色的可见性碰撞。
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+
+	// 光标高亮与技能瞄准走专用的 Click 通道（见 Aura.h 的 ECC_Click）：角色必须 Block，
+	// 否则射线会穿过对方身体打中地面，落点变成他脚下的地板。
+	// 胶囊体保证"点到即选中"（简单碰撞始终存在，不依赖网格体的 PhysicsAsset），
+	// 网格体保证身体边缘、四肢等超出胶囊体的部分也能命中。
+	// 淡出的墙不需要在这里改碰撞：能不能点穿由 UAuraFadeSubsystem 在射线命中时按距离判定，
+	// 穿透的做法是把该组件临时加入这条射线的忽略列表，而不是把它的 Click 响应改成 Ignore。
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Click, ECR_Block);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Click, ECR_Block);
 	
-	// 网格体承担射线检测（敌人高亮用 ECC_Visibility）与投射物命中（ECC_Projectile Overlap）
+	// 网格体承担射线检测（敌人高亮与技能瞄准用 ECC_Click）与投射物命中（ECC_Projectile Overlap）
 	GetMesh()->SetGenerateOverlapEvents(true);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Projectile, ECR_Overlap);
