@@ -44,7 +44,7 @@ void UAuraFadeSubsystem::RefreshCandidates() const
 
 	for (TActorIterator<AActor> It(World); It; ++It)
 	{
-		AActor* Actor = *It;
+		const AActor* Actor = *It;
 		if (!IsValid(Actor)) continue;
 
 		TArray<UPrimitiveComponent*> Components;

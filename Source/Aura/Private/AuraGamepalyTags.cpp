@@ -270,6 +270,10 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 		FName("Abilities.Summon"),
 		FString(TEXT("召唤")));
 	
+	GameplayTags.Abilities_Fire_FireBall = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Fire.FireBall"),
+		FString(TEXT("火球")));
+	
 	
 	GameplayTags.GameplayCue_MeleeImpact = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("GameplayCue.MeleeImpact"), 

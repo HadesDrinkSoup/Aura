@@ -77,6 +77,14 @@ class AURA_API UAttributesInfo : public UDataAsset
 {
 	GENERATED_BODY()
 public:
+	
+	/**
+	 * 全部属性的登记列表，顺序即 UI 显示顺序（想调整界面顺序就调数组顺序）。
+	 * 每一项的 AttributeTag 必须唯一，否则只有数组里靠前的那条会被 Find 命中（线性遍历先到先得）。
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Data|AttributeInfo", meta = (DisplayName = "属性信息列表"))
+	TArray<FAuraAttributeInfo> AttributeInfo;
+	
 	/**
 	 * 按属性标签查找对应的展示信息；AttributeInfo 中查不到时返回 nullptr。
 	 *
@@ -89,11 +97,4 @@ public:
 	 * 实现上是线性遍历 + MatchesTagExact，数组规模在几十条以内，没有做索引/映射缓存。
 	 */
 	FAuraAttributeInfo* FindAttributeInfoForTag(const FGameplayTag& AttributeTag, bool bLogNotFound = true);
-	
-	/**
-	 * 全部属性的登记列表，顺序即 UI 显示顺序（想调整界面顺序就调数组顺序）。
-	 * 每一项的 AttributeTag 必须唯一，否则只有数组里靠前的那条会被 Find 命中（线性遍历先到先得）。
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Data|AttributeInfo", meta = (DisplayName = "属性信息列表"))
-	TArray<FAuraAttributeInfo> AttributeInfo;
 };

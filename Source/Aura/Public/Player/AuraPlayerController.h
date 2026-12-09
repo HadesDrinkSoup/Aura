@@ -17,6 +17,7 @@
 
 class UFloatingTextWidgetComponent;
 class UAuraAbilitySystemComponent;
+class UAuraFadeSubsystem;
 struct FGameplayTag;
 class UAuraInputConfig;
 class IEnemyInterface;
@@ -59,7 +60,7 @@ public:
 
 	/** 伤害飘字 —— 只在本地客户端执行：由本地客户端上的 GC_Damage 直接调用，在目标角色身上创建浮动数字 */
 	UFUNCTION(BlueprintCallable, Category = "Aura|PlayerController")
-	void ShowFloatingText(float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit);
+	void ShowFloatingText(float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit) const;
 
 	/**
 	 * 沿光标射线检测目标，跳过"此刻已经淡出（透明）"的物体。
@@ -87,10 +88,20 @@ private:
 	void Move(const FInputActionValue &Value);
 
 	/**
-	 * 每帧从光标位置投射 Click 射线，检测下方 Actor 是否实现了 IEnemyInterface，
+	 * 从光标位置投射 Click 射线，检测下方 Actor 是否实现了 IEnemyInterface，
 	 * 并据此切换高亮状态。详见 .cpp 中的 4 种情况表。
+	 * 鼠标与相机都没变化时会跳过重算（见 ShouldRefreshCursorTarget），
+	 * 但每隔 CursorRefreshInterval 秒仍兜底重算一次，避免敌人走进光标后高亮卡住。
+	 * @param DeltaSeconds 本帧时间，用于累计节流间隔
 	 */
-	void UpdateCursorTarget();
+	void UpdateCursorTarget(float DeltaSeconds);
+
+	/**
+	 * 判断本帧是否需要重算光标目标：
+	 * 鼠标位置或相机位置/旋转发生变化，或距离上次重算超过 CursorRefreshInterval 时返回 true。
+	 * 纯输入驱动的节流：镜头和光标都静止时，一帧的光标射线可以被安全跳过。
+	 */
+	bool ShouldRefreshCursorTarget(float DeltaSeconds);
 
 	/**
 	 * 能力输入回调（由 BindAbilityActions 绑定，携带对应 GameplayTag）。
@@ -129,4 +140,31 @@ private:
 
 	/** 当前帧光标下方的 IEnemyInterface Actor */
 	IEnemyInterface* CurrentActor = nullptr;
+
+	/**
+	 * 缓存的淡出判定子系统，避免 TraceCursorUnderMouse（每帧调用）里再做一次 Get() 查表。
+	 * 用弱指针：PIE 换图/世界重建后旧子系统被销毁时自动失效，不会悬空。
+	 */
+	TWeakObjectPtr<UAuraFadeSubsystem> CachedFadeSubsystem;
+
+	/**
+	 * 鼠标与相机都没变化时，两次重算之间的最短间隔（秒）。
+	 * <= 0 表示关闭节流、每帧重算（排查问题用）；
+	 * 默认 0.25s：静止时省掉绝大多数光标射线，同时保证敌人走进光标后高亮最多延迟 0.25s 刷新。
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Player|Cursor", meta = (ClampMin = "0.0", DisplayName = "光标重算最短间隔"))
+	float CursorRefreshInterval = 0.25f;
+
+	/** 上一次重算时光标的屏幕坐标（用于判断“鼠标没动”） */
+	FVector2D LastMousePosition = FVector2D::ZeroVector;
+
+	/** 上一次重算时的相机位置/旋转（用于判断“相机没动”） */
+	FVector LastCameraLocation = FVector::ZeroVector;
+	FRotator LastCameraRotation = FRotator::ZeroRotator;
+
+	/** 距离上一次真正重算过去了多少秒 */
+	float TimeSinceCursorRefresh = 0.f;
+
+	/** 是否已经记录过基准快照：首帧必须完整算一次 */
+	bool bHasCursorSnapshot = false;
 }; 

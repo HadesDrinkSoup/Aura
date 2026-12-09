@@ -171,8 +171,8 @@ void UAuraAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, 
  * 为什么必须有这一层：派生属性 GE 是 Infinite 型的，它对 MaxHealth/MaxMana 的修改由聚合器直接生效，
  * 这类 GE 永远不执行 PostGameplayEffectExecute（只有 Instant GE 才会），
  * 因此"上限被调低导致当前血量 > 上限"只能在这里修。
- * 这里用 SetHealth/SetMana 写回，会再次进入 PreAttributeChange，形成一次自洽的钳制；
- * 因为 NewValue 已经是新上限，重入不会造成无限递归（第二次 Clamp 结果相同）。
+ * 仅当当前值高于新上限时才 SetHealth/SetMana 写回（例如 MaxHealth Debuff 压低上限）；
+ * 上限回升时保持当前血/蓝不变，避免离开区域被误判为回满。
  *
  * ⚠ 只在属性权威端（服务器/单机）做这件事：
  * 客户端上 MaxHealth/MaxMana 是被复制驱动的，FActiveGameplayEffectsContainer::SetBaseAttributeValueFromReplication
@@ -191,11 +191,12 @@ void UAuraAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute,
 
 	// 派生属性 GE 是 Infinite：MaxHealth / MaxMana 由聚合器直接改写，
 	// 不会走 PostGameplayEffectExecute，因此在这里补齐 Health / Mana 的钳制。
-	if (Attribute == GetMaxHealthAttribute())
+	// 只在当前值超过新上限时下调；上限回升（如离开毒气区移除 MaxHealth Debuff）时不得回满。
+	if (Attribute == GetMaxHealthAttribute() && GetHealth() > NewValue)
 	{
 		SetHealth(NewValue);
 	}
-	if (Attribute == GetMaxManaAttribute())
+	if (Attribute == GetMaxManaAttribute() && GetMana() > NewValue)
 	{
 		SetMana(NewValue);
 	}

@@ -9,6 +9,8 @@
 #include "UI/Widget/AuraWidgetRow.h"
 #include "OverlayWidgetController.generated.h"
 
+class UAbilityInfo;
+
 UCLASS(Blueprintable)
 class AURA_API UOverlayWidgetController : public UAuraWidgetController
 {
@@ -39,10 +41,13 @@ public:
 	
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|Message")
-	UDataTable* MessageWidgetDataTable;
+	TObjectPtr<UDataTable> MessageWidgetDataTable;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|AbilityInfo")
+	TObjectPtr<UAbilityInfo> AbilityInfo;
 	
 	template <typename  T>
-	static T* GetDataTableRowByTag(UDataTable* DataTable, const FGameplayTag& Tag);
+	static T* GetDataTableRowByTag(TObjectPtr<UDataTable> DataTable, const FGameplayTag& Tag);
 	
 private:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */
@@ -50,7 +55,7 @@ private:
 };
 
 template <typename T>
-T* UOverlayWidgetController::GetDataTableRowByTag(UDataTable* DataTable, const FGameplayTag& Tag)
+T* UOverlayWidgetController::GetDataTableRowByTag(const TObjectPtr<UDataTable> DataTable, const FGameplayTag& Tag)
 {
 	return DataTable->FindRow<T>(Tag.GetTagName(), TEXT(""));
 }

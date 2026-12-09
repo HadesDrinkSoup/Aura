@@ -91,5 +91,5 @@ public:
 	TSubclassOf<UGameplayEffect> CommonElementAffinity;
 
 	/** 查找职业默认配置；找不到返回 nullptr（不崩溃） */
-	const FCharacterClassDefaultInfo* FindCharacterClassInformation(const ECharacterClass& CharacterClass) const;
+	const FCharacterClassDefaultInfo* FindCharacterClassInformation(const ECharacterClass& CharacterClass) const {return CharacterClassInformation.Find(CharacterClass);}
 };

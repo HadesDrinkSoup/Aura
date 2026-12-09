@@ -97,6 +97,7 @@ struct FAuraGameplayTags
 	FGameplayTag Abilities_Attack_Melee;
 	FGameplayTag Abilities_Attack_Ranged;
 	FGameplayTag Abilities_Summon;
+	FGameplayTag Abilities_Fire_FireBall;
 	
 	/** GameplayCue标签 */
 	FGameplayTag GameplayCue_MeleeImpact;

@@ -45,10 +45,11 @@ void AAuraPlayerController::PlayerTick(const float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	// 光标高亮：TraceCursorUnderMouse 会向 UAuraFadeSubsystem 询问"这个命中点此刻是否处于淡出状态"，
 	// 已经透明（可透视）的墙不会再抢走点击
-	UpdateCursorTarget();
+	// 传 DeltaTime 给 UpdateCursorTarget：鼠标/相机都静止时按 CursorRefreshInterval 节流，省掉每帧射线
+	UpdateCursorTarget(DeltaTime);
 }
 
-void AAuraPlayerController::ShowFloatingText(const float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit)
+void AAuraPlayerController::ShowFloatingText(const float InDamage, AActor* TargetActor, const bool bIsDodge, const bool bIsCriticalHit) const
 {
 	// 只在本机执行：调用方是本地客户端上的 GC_Damage，服务器/其它客户端不会走到这里。
 	if (!IsLocalController() || !FloatingTextWidgetClass || !IsValid(TargetActor)) return;
@@ -61,6 +62,10 @@ void AAuraPlayerController::ShowFloatingText(const float InDamage, AActor* Targe
 void AAuraPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 缓存淡出判定子系统：TraceCursorUnderMouse 每帧都要问它"这点是否透明"，
+	// 每帧 GetSubsystem 查表虽然不贵，但没有理由不做成一次缓存（弱指针，换图自动失效）
+	CachedFadeSubsystem = UAuraFadeSubsystem::Get(GetWorld());
 
 	// --- 光标 & 输入模式 ---
 	// 显示鼠标光标，使玩家可以同时与 UI 和游戏世界交互
@@ -155,7 +160,13 @@ EAuraCursorTraceResult AAuraPlayerController::TraceCursorUnderMouse(FHitResult& 
 		QueryParams.AddIgnoredActor(ControlledPawn);
 	}
 
-	const UAuraFadeSubsystem* FadeSubsystem = UAuraFadeSubsystem::Get(GetWorld());
+	// 命中判定用的淡出子系统：优先用 BeginPlay 缓存的指针；
+	// 缓存为空（BeginPlay 之前被调用、或子系统尚未创建）时才回退到每帧查表
+	const UAuraFadeSubsystem* FadeSubsystem = CachedFadeSubsystem.Get();
+	if (FadeSubsystem == nullptr)
+	{
+		FadeSubsystem = UAuraFadeSubsystem::Get(GetWorld());
+	}
 	// 判定口径必须与材质一致：材质按"像素到相机的距离"溶解，所以这里也取相机位置，
 	// 而不是反投影射线起点（两者在同一位置时才是等价的，分开写清楚避免以后改错）
 	const FVector ViewLocation = PlayerCameraManager ? PlayerCameraManager->GetCameraLocation() : WorldLocation;
@@ -177,11 +188,10 @@ EAuraCursorTraceResult AAuraPlayerController::TraceCursorUnderMouse(FHitResult& 
 
 		// 命中结果按距离由近到远排列，第一个就是这条射线上最近的阻挡物
 		const FHitResult& NearestHit = CursorHits[0];
-		UPrimitiveComponent* HitComponent = NearestHit.GetComponent();
+		const UPrimitiveComponent* HitComponent = NearestHit.GetComponent();
 		// 是否"此刻透明"统一由 UAuraFadeSubsystem 回答：它比较"命中点到相机的距离"与材质参数，
 		// 所以半面墙淡出时只有真正透明的那一段能点穿，与材质逐像素的结果保持一致
-		const bool bFaded = FadeSubsystem && HitComponent
-			&& FadeSubsystem->IsFadedAt(HitComponent, NearestHit.ImpactPoint, ViewLocation);
+		const bool bFaded = FadeSubsystem && HitComponent && FadeSubsystem->IsFadedAt(HitComponent, NearestHit.ImpactPoint, ViewLocation);
 		if (!bFaded)
 		{
 			OutValidHit = NearestHit;
@@ -217,8 +227,54 @@ EAuraCursorTraceResult AAuraPlayerController::TraceCursorUnderMouse(FHitResult& 
 	return bHitAnything ? EAuraCursorTraceResult::FadedOnly : EAuraCursorTraceResult::Nothing;
 }
 
-void AAuraPlayerController::UpdateCursorTarget()
+bool AAuraPlayerController::ShouldRefreshCursorTarget(const float DeltaSeconds)
 {
+	// 关闭节流（<=0）时退回每帧重算，方便逐帧排查
+	if (CursorRefreshInterval <= 0.f) return true;
+
+	TimeSinceCursorRefresh += DeltaSeconds;
+
+	// 鼠标：窗口失焦 / 鼠标不在视口时 GetMousePosition 返回 false，
+	// 这种状态下不做“没动就跳过”的判断，避免高亮因为拿不到坐标而卡死
+	float MouseX = 0.f;
+	float MouseY = 0.f;
+	const bool bHasMouse = GetMousePosition(MouseX, MouseY);
+	const FVector2D MousePosition(MouseX, MouseY);
+
+	FVector CameraLocation = FVector::ZeroVector;
+	FRotator CameraRotation = FRotator::ZeroRotator;
+	if (const APlayerCameraManager* CameraManager = PlayerCameraManager)
+	{
+		CameraLocation = CameraManager->GetCameraLocation();
+		CameraRotation = CameraManager->GetCameraRotation();
+	}
+
+	// 首帧没有基准快照，必须完整算一次
+	const bool bMouseMoved = !bHasCursorSnapshot || !bHasMouse || !MousePosition.Equals(LastMousePosition, 0.5f);
+
+	// 0.01 的容差：相机静止时矩阵反算会有浮点抖动，严格相等会退化成每帧都算
+	const bool bCameraMoved = !bHasCursorSnapshot || !CameraLocation.Equals(LastCameraLocation, 0.01f) || !CameraRotation.Equals(LastCameraRotation, 0.01f);
+
+	// 兜底：即使光标和相机都静止，也按固定间隔重算一次。
+	// 因为世界也在动（敌人走进光标、场景物体移动），完全依赖输入变化会让高亮“卡住”在上一帧结论
+	const bool bStale = TimeSinceCursorRefresh >= CursorRefreshInterval;
+
+	if (!bMouseMoved && !bCameraMoved && !bStale) return false;
+
+	// 记录本次快照，下一次从这一刻开始比较
+	LastMousePosition = MousePosition;
+	LastCameraLocation = CameraLocation;
+	LastCameraRotation = CameraRotation;
+	TimeSinceCursorRefresh = 0.f;
+	bHasCursorSnapshot = true;
+	return true;
+}
+
+void AAuraPlayerController::UpdateCursorTarget(const float DeltaSeconds)
+{
+	// 帧级节流：鼠标与相机都静止时跳过光标射线，只按 CursorRefreshInterval 兜底重算
+	if (!ShouldRefreshCursorTarget(DeltaSeconds)) return;
+
 	// 沿光标射线多重检测，跳过"已淡出"的遮挡物；规则与技能瞄准共用（见 TraceCursorUnderMouse）
 	FHitResult CursorHit;
 	const EAuraCursorTraceResult TraceResult = TraceCursorUnderMouse(CursorHit);

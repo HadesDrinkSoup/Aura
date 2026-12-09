@@ -2,6 +2,8 @@
 
 #include "AbilitySystem/Data/AttributesInfo.h"
 
+#include "Aura/AuraLog.h"
+
 FAuraAttributeInfo* UAttributesInfo::FindAttributeInfoForTag(const FGameplayTag& AttributeTag, const bool bLogNotFound)
 {
 	for (FAuraAttributeInfo& Info : AttributeInfo)
@@ -13,7 +15,7 @@ FAuraAttributeInfo* UAttributesInfo::FindAttributeInfoForTag(const FGameplayTag&
 	}
 	if (bLogNotFound)
 	{
-		UE_LOG(LogTemp, Error, TEXT("未能在[%s]属性中找到对应标签[%s]"), *AttributeTag.ToString(), *GetNameSafe(this));
+		UE_LOG(AuraLog, Error, TEXT("未能在[%s]属性中找到对应属性标签[%s]"), *GetNameSafe(this), *AttributeTag.ToString());
 	}
 	return nullptr;
 }

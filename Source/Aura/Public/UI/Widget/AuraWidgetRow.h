@@ -35,11 +35,11 @@ struct FUIWidgetRow : public FTableRowBase
 
 	/** 消息 Widget 类 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|UI|Message")
-	TSubclassOf<UAuraUserWidget> MessageWidgetClass = nullptr;
+	TSoftClassPtr<UAuraUserWidget> MessageWidgetClass = nullptr;
 
 	/** 提示图标 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|UI|Message")
-	TObjectPtr<UTexture2D> Image = nullptr;
+	TSoftObjectPtr<UTexture2D> Image = nullptr;
 };
 
 /** 消息行广播委托：Row — 查表得到的消息行数据（必须位于 FUIWidgetRow 之后） */

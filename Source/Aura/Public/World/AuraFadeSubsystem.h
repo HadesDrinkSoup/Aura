@@ -35,9 +35,7 @@ class AURA_API UAuraFadeSubsystem : public UWorldSubsystem
 public:
 	/** 取当前世界的淡出子系统（编辑器预览世界等没有该子系统时返回 nullptr） */
 	static UAuraFadeSubsystem* Get(const UWorld* World);
-
-	/** 只在 Game / PIE 世界创建（编辑器预览世界不需要点击判定） */
-	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+	
 	virtual void Deinitialize() override;
 
 	/**
@@ -55,6 +53,9 @@ public:
 	 */
 	bool IsFadedAt(const UPrimitiveComponent* Component, const FVector& WorldPoint, const FVector& ViewLocation) const;
 
+protected:
+	/** 只在 Game / PIE 世界创建（编辑器预览世界不需要点击判定） */
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 private:
 	/** 低频（RefreshInterval）重新扫描世界，刷新"组件 → 淡出距离"缓存；扫描内容是静态关卡几何，几乎不变 */
 	void RefreshCandidates() const;
