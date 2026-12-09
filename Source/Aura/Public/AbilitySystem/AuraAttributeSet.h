@@ -185,7 +185,7 @@ public:
 	 * Key 是 AuraGameplayTags 里的 Attributes_Pool_* / Attributes_Primary_* / Attributes_Derived_* 标签，
 	 * Value 是 GetXxxAttribute 的函数指针（FGameplayAttribute(*)(void)），调用 Value() 得到 FGameplayAttribute。
 	 * 目前消费者是 UAttributesMenuController：遍历它给每个属性挂 FOnAttributeChangeData 回调，
-	 * 再通过 DA_AttributesInfo 里的同标签行显示名称/描述/当前数值。
+	 * 再通过 DT_AttributesInfo（FAuraAttributeInfo）查名称/描述，组装 FAuraAttributeUIInfo 广播当前数值。
 	 */
 	TMap<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>> TagsToAttributesMap;
 

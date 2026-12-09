@@ -1,19 +1,17 @@
 // Study Game Ability System _Hades
 
-
 #include "UI/WidgetController/AttributesMenuController.h"
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAttributeSet.h"
-#include "AbilitySystem/Data/AttributesInfo.h"
-#include "UI/WidgetController/OverlayWidgetController.h"
+#include "AbilitySystem/Data/AttributesInfoRow.h"
+#include "Engine/DataTable.h"
 
 void UAttributesMenuController::BroadCastInitialValues()
 {
-	// 防御：数据资产未配置时给出明确错误，避免空指针崩溃
-	if (!AttributeInfo)
+	if (!AttributeInfoDataTable)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfo 数据资产未配置，请在 Bp_AttributesMenuController 的 Attributes Information -> Attribute Info 中赋值"));
+		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
 		return;
 	}
 
@@ -39,29 +37,25 @@ void UAttributesMenuController::BindCallbacksToDependencies()
 
 void UAttributesMenuController::BroadcastAttributeInfo(const FGameplayTag& AttributeTag) const
 {
-	if (!AttributeInfo)
+	if (!AttributeInfoDataTable)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfo 数据资产未配置，请在 Bp"
-							  ""
-		 "_AttributesMenuController 的 Attributes Information -> Attribute Info 中赋值"));
+		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
 		return;
 	}
 
-	FAuraAttributeInfo* Info = AttributeInfo->FindAttributeInfoForTag(AttributeTag, false);
-	if (!Info)
+	const FAuraAttributeInfo* Row = AttributeInfoDataTable->FindRow<FAuraAttributeInfo>(AttributeTag.GetTagName(),TEXT("AttributesMenuController::BroadcastAttributeInfo"));
+	if (!Row)
 	{
-		// 该属性标签在数据资产中缺少对应条目：记录并跳过，避免空指针崩溃
-		UE_LOG(LogTemp, Warning, TEXT("[AttributesMenuController] DA_AttributesInfo 中缺少标签 [%s] 的条目，已跳过该属性"), *AttributeTag.ToString());
+		UE_LOG(LogTemp, Warning, TEXT("[AttributesMenuController] DT_AttributesInfo 中缺少行 [%s]，已跳过该属性"), *AttributeTag.ToString());
 		return;
 	}
 
-	// Value 是 GetXxxAttribute 的函数指针：Find 得到的是"函数指针的指针"，解引用后调用
 	const TStaticFuncPtr<FGameplayAttribute()>* AttributeDelegate = AuraAttributeSet->TagsToAttributesMap.Find(AttributeTag);
 	if (!AttributeDelegate)
 	{
 		return;
 	}
 
-	Info->AttributeValue = (*AttributeDelegate)().GetNumericValue(AuraAttributeSet);
-	AttributeInfoChanged.Broadcast(*Info);
+	const float Value = (*AttributeDelegate)().GetNumericValue(AuraAttributeSet);
+	AttributeInfoChanged.Broadcast(FAuraAttributeUIInfo::FromRow(*Row, Value));
 }

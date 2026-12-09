@@ -6,10 +6,11 @@
 #include "UI/WidgetController/AuraWidgetController.h"
 #include "AttributesMenuController.generated.h"
 
-class UAttributesInfo;
-struct FAuraAttributeInfo;
+struct FAuraAttributeUIInfo;
 struct FGameplayTag;
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAttributeInfoChangedDelegate, FAuraAttributeInfo, AttributeInfo);
+class UDataTable;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAttributeInfoChangedDelegate, FAuraAttributeUIInfo, AttributeInfo);
 
 UCLASS()
 class AURA_API UAttributesMenuController : public UAuraWidgetController
@@ -26,9 +27,13 @@ protected:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */
 	bool bCallbacksBound = false;
 
-	/** 根据标签查找并广播单个属性信息；数据资产或标签缺失时安全跳过 */
+	/** 根据标签查找并广播单个属性信息；数据表或标签缺失时安全跳过 */
 	void BroadcastAttributeInfo(const FGameplayTag& AttributeTag) const;
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|UI|Attributes")
-	TObjectPtr<UAttributesInfo> AttributeInfo;
+
+	/**
+	 * 属性展示信息表（行类型 FAuraAttributeInfo）。
+	 * Row Name 须与属性 Tag 完整路径一致，例如 Attributes.Pool.Health。
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|Attributes", meta = (RequiredAssetDataTags = "RowStructure=/Script/Aura.AuraAttributeInfo"))
+	TObjectPtr<UDataTable> AttributeInfoDataTable;
 };
