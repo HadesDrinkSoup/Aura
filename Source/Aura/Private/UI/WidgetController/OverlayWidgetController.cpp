@@ -3,6 +3,8 @@
 #include "UI/WidgetController/OverlayWidgetController.h"
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAttributeSet.h"
+#include "AbilitySystem/Data/AbilityInfo.h"
+#include "Aura/AuraLog.h"
 
 void UOverlayWidgetController::BroadCastInitialValues()
 {
@@ -40,7 +42,7 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 		{
 			OnMaxManaChanged.Broadcast(Data.NewValue, Data.OldValue);
 		});
-	AuraAbilitySystemComponent->EffectAssetTagsDelegate.AddLambda(
+	AuraAbilitySystemComponent->EffectAssetTags.AddLambda(
 		[this](const FGameplayTagContainer& AssetTags)
 		{
 			const FGameplayTag MessageTag = FGameplayTag::RequestGameplayTag(FName("Message"));
@@ -53,6 +55,33 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 				}
 			}
 		});
+	
+	if (AuraAbilitySystemComponent->bStartupAbilitiesGiven)
+	{
+		OnInitializeStartupAbilities();
+	}
+	else
+	{
+		AuraAbilitySystemComponent->StartupAbilitiesGiven.AddUObject(this, &UOverlayWidgetController::OnInitializeStartupAbilities);
+	}
 
 	bCallbacksBound = true;
+}
+
+void UOverlayWidgetController::OnInitializeStartupAbilities() const
+{
+	if (!AuraAbilitySystemComponent->bStartupAbilitiesGiven) return;
+	FForEachAbilitiesDelegate Delegate;
+	Delegate.BindLambda([this](const FGameplayAbilitySpec& AbilitySpec)
+	{
+		if (!AbilitiesInfo)
+		{
+			UE_LOG(AuraLog, Error, TEXT("AbilitiesInfo为空请在 %s 中设置"), *GetNameSafe(this));
+			return;
+		}
+		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagForGameplaySpec(AbilitySpec));
+		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagForGameplaySpec(AbilitySpec);
+		AbilityInfo.Broadcast(Info);
+	});
+	AuraAbilitySystemComponent->ForEachAbilities(Delegate);
 }

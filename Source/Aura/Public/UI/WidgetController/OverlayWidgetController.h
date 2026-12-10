@@ -39,12 +39,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Message")
 	FMessageWidgetRowDelegate MessageWidgetRow;
 	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Message")
+	FAbilityInfoDelegate AbilityInfo;
+	
 protected:
+	
+	void OnInitializeStartupAbilities() const;
+	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|Message")
 	TObjectPtr<UDataTable> MessageWidgetDataTable;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|AbilityInfo")
-	TObjectPtr<UAbilityInfo> AbilityInfo;
+	TObjectPtr<UAbilityInfo> AbilitiesInfo;
 	
 	template <typename  T>
 	static T* GetDataTableRowByTag(TObjectPtr<UDataTable> DataTable, const FGameplayTag& Tag);

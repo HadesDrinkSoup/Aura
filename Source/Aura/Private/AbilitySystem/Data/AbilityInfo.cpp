@@ -4,7 +4,7 @@
 
 #include "Aura/AuraLog.h"
 
-FAuraAbilityInfo UAbilityInfo::FindAbilityInfoByTag(FGameplayTag AbilityTag, const bool bLogNotFound) const
+FAuraAbilityInfo UAbilityInfo::FindAbilityInfoByAbilityTag(FGameplayTag AbilityTag, const bool bLogNotFound) const
 {
 	for (FAuraAbilityInfo AbilityInfo : AbilitiesInformation)
 	{

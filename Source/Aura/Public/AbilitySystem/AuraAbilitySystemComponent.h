@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "AuraAbilitySystemComponent.generated.h"
 
+class UAuraAbilitySystemComponent;
 class UAuraGameplayAbility;
 class AActor;
 
@@ -17,6 +18,8 @@ class AActor;
  * 非动态多播（不是 UFUNCTION 蓝图事件），只能 C++ 侧 AddUObject/AddLambda 绑定。
  */
 DECLARE_MULTICAST_DELEGATE_OneParam(FEffectAssetTagsDelegate, const FGameplayTagContainer&)
+DECLARE_MULTICAST_DELEGATE(FStartupAbilitiesGivenDelegate)
+DECLARE_DELEGATE_OneParam(FForEachAbilitiesDelegate, const FGameplayAbilitySpec&)
 
 /**
  * Aura 的技能系统组件（ASC）——GAS 在每个「有角色」的实体上的运行时中枢：
@@ -119,12 +122,21 @@ public:
 	UFUNCTION(Client, Unreliable)
 	void ExecuteGameplayCueLocal(const FGameplayTag GameplayCueTag, const FGameplayCueParameters& GameplayCueParameters, AActor* CueTargetActor) const;
 
+	void ForEachAbilities(const FForEachAbilitiesDelegate& Delegate);
+
+	static FGameplayTag GetAbilityTagForGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	static FGameplayTag GetAbilityInputTagForGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	
 	/**
 	 * GE 资产标签广播口：每次「GE 施加到本 ASC 自身」且到达拥有者客户端时触发一次。
 	 * 只包含 GE 类上配置的 AssetTags（不是 GrantedTags / 不是 Spec 的 GetAssetTags 之外的内容），
 	 * 因此它表达的是「发生了什么（拾取/升级/受击提示）」而非「当前拥有什么状态」。
 	 */
-	FEffectAssetTagsDelegate EffectAssetTagsDelegate;
+	FEffectAssetTagsDelegate EffectAssetTags;
+	
+	FStartupAbilitiesGivenDelegate StartupAbilitiesGiven;
+	
+	bool bStartupAbilitiesGiven = false;
 
 protected:
 	/**

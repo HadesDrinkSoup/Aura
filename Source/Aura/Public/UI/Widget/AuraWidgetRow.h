@@ -42,5 +42,4 @@ struct FUIWidgetRow : public FTableRowBase
 	TSoftObjectPtr<UTexture2D> Image = nullptr;
 };
 
-/** 消息行广播委托：Row — 查表得到的消息行数据（必须位于 FUIWidgetRow 之后） */
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMessageWidgetRowDelegate, FUIWidgetRow, Row);
+

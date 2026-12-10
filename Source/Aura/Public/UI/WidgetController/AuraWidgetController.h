@@ -6,6 +6,7 @@
 #include "UObject/Object.h"
 #include "AuraWidgetController.generated.h"
 
+struct FAuraAbilityInfo;
 class UAuraAttributeSet;
 class UAuraAbilitySystemComponent;
 class AAuraPlayerState;
@@ -13,6 +14,8 @@ class AAuraPlayerController;
 
 /** 浮点属性值变化委托：NewValue — 变化后的属性值，OldValue — 变化前的属性值 */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAttributeValueChangedDelegate, float, NewValue, float, OldValue);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMessageWidgetRowDelegate, FUIWidgetRow, Row);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityInfoDelegate, const FAuraAbilityInfo&, AbilityInfo);
 
 
 /**

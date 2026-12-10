@@ -33,5 +33,5 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "AbilityInformation")
 	TArray<FAuraAbilityInfo> AbilitiesInformation;
 	
-	FAuraAbilityInfo FindAbilityInfoByTag(FGameplayTag AbilityTag, bool bLogNotFound = true) const;
+	FAuraAbilityInfo FindAbilityInfoByAbilityTag(FGameplayTag AbilityTag, bool bLogNotFound = true) const;
 };
