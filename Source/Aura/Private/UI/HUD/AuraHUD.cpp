@@ -20,20 +20,19 @@ void AAuraHUD::InitOverlay(const FWidgetControllerParams& WidgetControllerParams
 	// 2. 获取（或创建）WidgetController，传入 GAS 四大核心依赖
 	UOverlayWidgetController* WidgetControllerOverlay = GetOverlayWidgetController(WidgetControllerParams);
 
+	// 3. 先入视口：让子控件 PreConstruct/ClearGlobe 先跑完。
+	//    若先 SetWidgetController/广播图标再 AddToViewport，后续 PreConstruct 会把图标清掉。
+	Overlay->AddToViewport();
+	OverlayWidget = Overlay;
 
-	// 3. 将 WidgetController 绑定到 Widget
-	//    SetWidgetController 内部会触发 WidgetControllerSet 蓝图事件，
-	//    蓝图中通过该事件将 Controller 继续下发给子 Widget（如 HealthGlobe、ManaGlobe）
+	// 4. 再绑定 Controller（SkillGlobe 在 WidgetControllerSet 里 Bind AbilityInfo 并 BroadcastAbilityInfo）
 	Overlay->SetWidgetController(WidgetControllerOverlay);
 
-	// 4. 绑定属性变化回调（内置防重复），必须在广播初始值之前
+	// 5. 绑定 ASC 回调；若启动技能已授予，这里会再广播一次 AbilityInfo
 	WidgetControllerOverlay->BindCallbacksToDependencies();
 
-	// 5. 广播初始属性值，让 Widget 显示正确的初始数据
+	// 6. 广播血/蓝等初始属性
 	WidgetControllerOverlay->BroadCastInitialValues();
-
-	// 6. 添加到视口显示
-	Overlay->AddToViewport();
 
 	// 7. 提前绑定属性菜单回调（Widget 由蓝图按钮点击时延迟创建）
 	InitAttributesMenu(WidgetControllerParams);
