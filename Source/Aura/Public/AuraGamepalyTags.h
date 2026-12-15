@@ -99,6 +99,9 @@ struct FAuraGameplayTags
 	FGameplayTag Abilities_Summon;
 	FGameplayTag Abilities_Fire_FireBall;
 	
+	/** 冷却标签 */
+	FGameplayTag Cooldown_Fire_FireBall;
+	
 	/** GameplayCue标签 */
 	FGameplayTag GameplayCue_MeleeImpact;
 	FGameplayTag GameplayCue_Damage;
