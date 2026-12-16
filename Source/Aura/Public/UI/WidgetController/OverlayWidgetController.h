@@ -36,24 +36,28 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnAttributeValueChangedDelegate OnMaxManaChanged;
 	
-	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Message")
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FMessageWidgetRowDelegate MessageWidgetRow;
 	
-	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Message")
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FAbilityInfoDelegate AbilityInfo;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FOnXPPercentChangedDelegate OnXPPercentChanged;
 	
 protected:
 	
 	void OnInitializeStartupAbilities() const;
+	void OnXPChanged(int32 NewXP) const;
+	
+	template <typename  T>
+	static T* GetDataTableRowByTag(TObjectPtr<UDataTable> DataTable, const FGameplayTag& Tag);
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|Message")
 	TObjectPtr<UDataTable> MessageWidgetDataTable;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|AbilityInfo")
 	TObjectPtr<UAbilityInfo> AbilitiesInfo;
-	
-	template <typename  T>
-	static T* GetDataTableRowByTag(TObjectPtr<UDataTable> DataTable, const FGameplayTag& Tag);
 	
 private:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */

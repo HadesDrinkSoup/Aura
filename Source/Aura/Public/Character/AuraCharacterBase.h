@@ -81,6 +81,9 @@ public:
 	
 	/** 死亡逻辑 */
 	virtual void Death_Implementation() override;
+	
+	/** 获取角色类别 */
+	virtual ECharacterClass GetCharacterClass_Implementation() const override {return CharacterClass;}
 	/** CombatInterface End */
 
 protected:

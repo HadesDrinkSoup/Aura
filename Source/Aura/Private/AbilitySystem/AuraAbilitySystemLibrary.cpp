@@ -18,9 +18,12 @@
  */
 
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "AbilitySystem/Data/LevelUpInfoRow.h"
 #include "AuraGameplayEffectContext.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
+#include "AbilitySystem/Data/CharacterClassInfo.h"
+#include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/SkeletalMesh.h"
@@ -119,6 +122,35 @@ const UCharacterClassInfo* UAuraAbilitySystemLibrary::GetCharacterClassInfo(cons
 	return AuraGameMode ? AuraGameMode->GetCharacterClassInfo() : nullptr;
 }
 
+/**
+ * 遍历升级表：行名解析为等级数字，XP 达到该行 LevelUpRequirement 则至少是该等级。
+ * 取满足条件的最大等级；无有效行或表未配置时保持 1 级。
+ */
+int32 UAuraAbilitySystemLibrary::FindLevelForXP(const UDataTable* LevelUpTable, const int32 XP)
+{
+	int32 Level = 1;
+	if (!LevelUpTable || XP < 0)
+	{
+		return Level;
+	}
+
+	for (const FName& RowName : LevelUpTable->GetRowNames())
+	{
+		const FLevelUpInformation* Info = LevelUpTable->FindRow<FLevelUpInformation>(RowName, TEXT("FindLevelForXP"));
+		if (!Info)
+		{
+			continue;
+		}
+
+		const int32 RowLevel = FCString::Atoi(*RowName.ToString());
+		if (RowLevel >= 2 && XP >= Info->LevelUpRequirement)
+		{
+			Level = FMath::Max(Level, RowLevel);
+		}
+	}
+
+	return Level;
+}
 
 bool UAuraAbilitySystemLibrary::IsDodge(const FGameplayEffectContextHandle EffectContextHandle)
 {
@@ -177,6 +209,15 @@ bool UAuraAbilitySystemLibrary::IsFriend(AActor* FirstActor, AActor* SecondActor
 	const bool bBothAreEnemies = FirstActor->ActorHasTag(FName("Enemy")) && SecondActor->ActorHasTag(FName("Enemy"));
 	const bool bFriends = bBothArePlayers || bBothAreEnemies;
 	return bFriends;
+}
+
+int32 UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(const UObject* WorldContextObject, const ECharacterClass CharacterClass, const int32 CharacterLevel)
+{
+	const UCharacterClassInfo* CharacterClassInfo = GetCharacterClassInfo(WorldContextObject);
+	if (!CharacterClassInfo) return 0;
+	const FCharacterClassDefaultInfo* CharacterClassDefaultInfo = CharacterClassInfo->FindCharacterClassInformation(CharacterClass);
+	const float XPReward = CharacterClassDefaultInfo->XPReward.GetValueAtLevel(CharacterLevel);
+	return XPReward;
 }
 
 namespace

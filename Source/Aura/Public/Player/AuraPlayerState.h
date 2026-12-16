@@ -12,16 +12,10 @@
 class UAuraAttributeSet;
 class UAttributeSet;
 class UAbilitySystemComponent;
+class UDataTable;
 
-/**
- * @brief Aura 项目的 PlayerState，实现 IAbilitySystemInterface 以支持 GAS
- * 
- * 职责：
- * - 作为 AbilitySystemComponent 和 AttributeSet 的持有者
- * - 在多人游戏中负责玩家状态（属性、技能）的网络同步
- * 
- * 实现 IAbilitySystemInterface 后，GAS 框架能通过该接口自动获取 ASC
- */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerStateChangedDelegate, int32);
+
 UCLASS()
 class AURA_API AAuraPlayerState : public APlayerState, public IAbilitySystemInterface, public ICombatInterface
 {
@@ -35,20 +29,39 @@ public:
 	virtual UAuraAbilitySystemComponent* GetAbilitySystemComponent() const override {return AbilitySystemComponent;}
 	// 获取属性集的便捷访问方法
 	UAuraAttributeSet* GetAttributeSet() const {return AttributeSet;}
+	int32 GetPlayerLevel() const {return PlayerLevel;}
+	int32 GetXP() const {return XP;}
 	
-	virtual int32 GetCharacterLevel_Implementation() const override {return Level;}
+	void SetXP(const int32 InXP);
+	void SetPlayerLevel(const int32 InPlayerLevel);
+	
+	void AddXP(const int32 InXP);
+	void AddPlayerLevel(const int32 InLevel);
+	
+	FOnPlayerStateChangedDelegate OnXPChanged;
+	FOnPlayerStateChangedDelegate OnPlayerLevelChanged;
+	
+	/** 升级信息表（行类型 FLevelUpInformation），在 BP_AuraPlayerState 中指定 DT_LevelUpInfo */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|PlayerState|Defaults", meta = (DisplayName = "升级信息表"))
+	TObjectPtr<UDataTable> LevelUpTable;
 	
 protected:
 	// 技能系统组件 —— GAS 核心，管理技能授予、激活与 GameplayEffect
-	UPROPERTY(VisibleAnywhere, Category = "Aura|PlayerState|Components", meta = (DisplayName = "技能系统组件"))
+	UPROPERTY(VisibleAnywhere, meta = (DisplayName = "技能系统组件"))
 	TObjectPtr<UAuraAbilitySystemComponent> AbilitySystemComponent;
 	// 属性集 —— 存储玩家所有 GameplayAttribute（生命值、魔力值等）
-	UPROPERTY(VisibleAnywhere, Category = "Aura|PlayerState|Components", meta = (DisplayName = "属性集"))
+	UPROPERTY(VisibleAnywhere, meta = (DisplayName = "属性集"))
 	TObjectPtr<UAuraAttributeSet> AttributeSet;
 	
-	UPROPERTY(EditDefaultsOnly, ReplicatedUsing= OnRep_Level, Category = "Aura|PlayerState|Defaults", meta = (DisplayName = "玩家等级"))
-	int32 Level = 1;
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_PlayerLevel)
+	int32 PlayerLevel = 1;
+
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_XP)
+	int32 XP = 0;
 	
 	UFUNCTION()
-	void OnRep_Level(const int32 OldLevel);
+	void OnRep_PlayerLevel(const int32 OldPlayerLevel);
+	
+	UFUNCTION()
+	void OnRep_XP(const int32 OldXP);
 };

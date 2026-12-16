@@ -8,10 +8,12 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "AuraAbilitySystemLibrary.generated.h"
 
+enum class ECharacterClass : uint8;
 class UOverlayWidgetController;
 class UAttributesMenuController;
 class UEnemyHealthBarWidgetController;
 class UCharacterClassInfo;
+class UDataTable;
 
 /** 近战武器命中检测可选的碰撞形状 */
 UENUM(BlueprintType)
@@ -85,10 +87,11 @@ struct FWeaponHitDetectionParams
  * 除范围查询外均声明为 BlueprintPure —— 在蓝图里是纯节点（没有执行引脚，可在任意表达式位置求值）；
  * GetLiveCharactersWithinRadius 要写输出数组且涉及物理查询，声明为 BlueprintCallable。
  *
- * 覆盖三类查询：
+ * 覆盖四类查询：
  *  1. UI 层：取本地 0 号玩家的 Overlay / 属性菜单 WidgetController（Widget 的数据源）；
- *  2. 数据层：从 GameMode 上取职业配置表（仅服务器有效）；
- *  3. 战斗查询层：球形重叠查询半径内存活角色（只读，不应用任何 GE 与技能）。
+ *  2. 数据层：从 GameMode 上取职业配置表（仅服务器有效）；从 LevelUp DataTable 按 XP 算等级；
+ *  3. 战斗查询层：球形重叠查询半径内存活角色（只读，不应用任何 GE 与技能）；
+ *  4. GameplayEffect 上下文读写（闪避 / 暴击 / 元素类型）。
  *
  * 注意：
  *  - 全部是读操作，不要求服务器执行；但 UI 相关函数的返回值只在「有本地玩家」的端存在
@@ -117,6 +120,13 @@ public:
 	/** 取全局职业配置表（AAuraGameModeBase上配置的DA_CharacterClassInfo） */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
 	static const UCharacterClassInfo* GetCharacterClassInfo(const UObject* WorldContextObject);
+
+	/**
+	 * 根据累计经验，在升级表（行类型 FLevelInfo）中查出当前等级。
+	 * 行名须为等级数字（"2"、"3"…）；表为空或 XP < 0 时返回 1。
+	 */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
+	static int32 FindLevelForXP(const UDataTable* LevelUpTable, int32 XP);
 	
 	/** 获取是否闪避(应用效果上下文) */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|GameplayEffects")
@@ -145,6 +155,9 @@ public:
 	/** 判断目标是否友好 */
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics", meta = (WorldContext = "WorldContextObject"))
 	static bool IsFriend(AActor* FirstActor, AActor* SecondActor);
+	
+	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics", meta = (WorldContext = "WorldContextObject"))
+	static int32 GetXPRewardByCharacterClassAndLevel(const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel);
 	
 	/**
 	 * 按武器挥砍轨迹做近战命中检测，碰撞形状与采样参数由 Params 统一配置（见 FWeaponHitDetectionParams）。

@@ -5,47 +5,10 @@
 #include "AuraGamepalyTags.h"
 #include "GameplayEffectExtension.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "Aura/AuraLog.h"
 #include "GameFramework/Character.h"
 #include "Net/UnrealNetwork.h"
 
-/**
- * @file AuraAttributeSet.cpp
- * @brief 属性集实现：标签→属性映射表、属性复制注册、三层钳制（Pre/PostAttributeChange 与
- *        PostGameplayEffectExecute）、复制回调，以及从 GE 回调数据里解析施法者/受击者信息。
- *
- * 要点：
- *  - 属性写入的权威端是服务器：GE 在服务器结算后再复制到客户端，钳制逻辑因此也以服务器结果为准；
- *  - 钳制分三处，缺一不可：PreAttributeChange 管"写入前"，PostAttributeChange 管"Infinite 派生 GE
- *    直接改上限"这条不经过 PostGameplayEffectExecute 的路径，PostGameplayEffectExecute 管"GE 结算后"；
- *  - 伤害有两条路径，死亡判定必须都覆盖：
- *      ① Meta 属性 IncomingDamage（Instant GE + ExecutionCalculation_Damage，玩家攻击走这条）；
- *      ② GE 的 Modifier 直接写 Health（周期型 Infinite GE，如 GE_FireArea 的灼烧，以及环境伤害）。
- *    ① 在 PostGameplayEffectExecute 的 IncomingDamage 分支里结算；② 没有 Meta 中转，
- *    只能在 Health 分支用 TryTriggerDeathFromHealth 兜底判死。漏掉后者就会出现
- *    "血量归零但不激活 GA_Death、不执行 Dissolve"的现象；
- *  - PostGameplayEffectExecute 并不是"只对 Instant GE 调用"：周期型 GE 每个 Period 都会走一遍
- *    （FActiveGameplayEffectsContainer::InternalExecutePeriodicGameplayEffect → ExecuteActiveEffectsFrom），
- *    所以分支里的逻辑必须能接受"同一目标被重复调用"（死亡必须去重）；
- *  - 每个 OnRep_* 都只有 GAMEPLAYATTRIBUTE_REPNOTIFY 一行，属于"把复制值交给聚合器并广播给 UI"的样板代码。
- */
-
-/**
- * 构造函数：建立 TagsToAttributesMap（属性标签 → 对应属性的静态访问器）。
- *
- * 为什么值类型是裸函数指针（FGameplayAttribute(*)(void)）而不是委托：
- * GetXxxAttribute 是 ATTRIBUTE_ACCESSORS_BASIC 生成的静态函数，不需要对象实例即可调用；
- * 静态函数名写在这里会隐式退化成函数指针，所以一条 Add 就能登记完，省掉
- * BindStatic/CreateStatic 与"每个属性一个委托成员"的样板代码（原先 21 个属性 63 行 → 21 行）。
- * 指针不持有 this，CDO 构造期间也安全；UI 侧调用 Value() 得到 FGameplayAttribute 再去 AttributeSet 上取值。
- *
- * 四组属性都要登记：池属性（Health/Mana）、主属性（Strength/Intelligence/Agility/Vigor）、
- * 派生属性（MaxHealth…MoveSpeed）、灵属（Wood/Earth/Lightning/Water/Fire）。漏登记不会报错，
- * 但 UAttributesMenuController 的属性面板会既列不出该属性、也不会随它刷新——这是本表唯一的消费者。
- *
- * 注意：构造里只登记映射，不写任何初始值。属性的初始数值全部由 Primary/Derived/Pool GE 提供；
- * 若某个角色没有被施加属性 GE，Health 与 MaxHealth 都会是 0，此时 PreAttributeChange 会把
- * 任何写入直接钳成 0，表现为"血条永远空"。
- */
 UAuraAttributeSet::UAuraAttributeSet()
 {
 	const FAuraGameplayTags GameplayTags = FAuraGameplayTags::Get();
@@ -84,23 +47,6 @@ UAuraAttributeSet::UAuraAttributeSet()
 	TagsToAttributesMap.Add(GameplayTags.Attributes_Affinity_Fire, GetFireAttribute);
 }
 
-/**
- * 注册所有属性的复制规则与复制通知回调。
- *
- * 每个属性都用 DOREPLIFETIME_CONDITION_NOTIFY(类, 属性, COND_None, REPNOTIFY_OnChanged)：
- *  - COND_None          —— 不附加额外条件，属性进入复制列表（而不是"从不复制"）；
- *  - REPNOTIFY_OnChanged —— 只有服务器上该值真的变化时才发，并在客户端调用对应的 OnRep_*；
- *    用 REPNOTIFY_Always 会在每次属性复制的网络包都回调，造成无意义的 UI 刷新。
- *
- * 为什么不用 COND_OwnerOnly：敌人的血条由 (UEnemyHealthBarWidgetController) 在本地显示，
- * 需要非拥有者侧的客户端也能读到属性值，所以池属性与派生属性对所有客户端可见；
- * 代价是带宽，本项目属性数量有限，可以接受。
- * 为什么不用 COND_SimulatedOnly：玩家角色的 ASC 在 PlayerState 上，属性本来就需要在拥有者客户端
- * 与模拟端都保持一致。
- *
- * 每个 UPROPERTY(ReplicatedUsing = OnRep_Xxx) 都必须在这里有一条对应的注册，漏掉会导致：
- * 属性在服务器变化但客户端收不到，且 OnRep 永远不会被调用（编译期不报错，只有运行时才发现）。
- */
 void UAuraAttributeSet::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -259,7 +205,7 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 		// 已死则忽略后续伤害，防止重复触发死亡
 		if (GetHealth() <= 0.f)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("%s 已死亡"), *GetNameSafe(EffectProperties.TargetAvatarActor));
+			UE_LOG(AuraLog, Warning, TEXT("%s 已死亡"), *GetNameSafe(EffectProperties.TargetAvatarActor));
 			return;
 		}
 		
@@ -267,12 +213,19 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 		
 		SetHealth(FMath::Clamp(NewHealth, 0.f, GetMaxHealth()));
 		
-		UE_LOG(LogTemp, Log, TEXT("%s 受到伤害 %f， 当前生命值%f"), *GetNameSafe(EffectProperties.TargetAvatarActor), LocalIncomingDamage, GetHealth());
+		UE_LOG(AuraLog, Log, TEXT("%s 受到伤害 %f， 当前生命值%f"), *GetNameSafe(EffectProperties.TargetAvatarActor), LocalIncomingDamage, GetHealth());
 		//是否致命
 		const bool bFatal = NewHealth <= 0.f;
 		const FGameplayTag EffectTag = bFatal ? FAuraGameplayTags::Get().Effects_Death : FAuraGameplayTags::Get().Effects_HitReact;
 		// 激活统一走 ActivateAbilityTag：死亡带"已死过"的去重守卫，受击反应每次都触发
 		ActivateAbilityTag(EffectProperties, EffectTag);
+	}
+	
+	if (Data.EvaluatedData.Attribute == GetIncomingXPRewardAttribute())
+	{
+		const float LocalIncomingXPReward = GetIncomingXPReward();
+		SetIncomingXPReward(0.f);
+		UE_LOG(AuraLog, Log, TEXT("XP: %f"), GetIncomingXPReward());
 	}
 }
 

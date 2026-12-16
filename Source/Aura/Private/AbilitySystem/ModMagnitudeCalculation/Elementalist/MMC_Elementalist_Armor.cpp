@@ -5,18 +5,15 @@
 
 UMMC_Elementalist_Armor::UMMC_Elementalist_Armor()
 {
-	CaptureTargetAttributes(UAuraAttributeSet::GetVigorAttribute(),
-		UAuraAttributeSet::GetStrengthAttribute());
+	CaptureTargetAttributes(UAuraAttributeSet::GetVigorAttribute(),UAuraAttributeSet::GetStrengthAttribute());
 }
 
 float UMMC_Elementalist_Armor::CalculateBaseMagnitude_Implementation(const FGameplayEffectSpec& Spec) const
 {
 	const FAggregatorEvaluateParameters EvaluationParameters = BuildEvaluateParameters(Spec);
 
-	const float Vigor = GetCapturedMagnitude(
-		UAuraAttributeSet::GetVigorAttribute(), Spec, EvaluationParameters);
-	const float Strength = GetCapturedMagnitude(
-		UAuraAttributeSet::GetStrengthAttribute(), Spec, EvaluationParameters);
+	const float Vigor = GetCapturedMagnitude(UAuraAttributeSet::GetVigorAttribute(), Spec, EvaluationParameters);
+	const float Strength = GetCapturedMagnitude(UAuraAttributeSet::GetStrengthAttribute(), Spec, EvaluationParameters);
 	const int32 Level = GetCharacterLevelFromSpec(Spec);
 
 	const float Result = BaseArmor + Vigor * VigorCoefficient + Strength * StrengthCoefficient + Level * LevelCoefficient;

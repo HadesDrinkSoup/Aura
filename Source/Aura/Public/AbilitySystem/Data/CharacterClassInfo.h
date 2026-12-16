@@ -44,6 +44,10 @@ struct FCharacterClassDefaultInfo
 	/** 该职业出生时授予的技能 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Data|CharacterClass", meta = (DisplayName = "初始技能"))
 	TArray<TSubclassOf<UAuraGameplayAbility>> StartupAbilities;
+	
+	/** 经验奖励 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Data|CharacterClass", meta = (DisplayName = "经验奖励"))
+	FScalableFloat XPReward = FScalableFloat();
 };
 
 /**

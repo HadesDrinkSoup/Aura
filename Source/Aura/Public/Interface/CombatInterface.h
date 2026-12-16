@@ -12,6 +12,7 @@
 #include "UObject/Interface.h"
 #include "CombatInterface.generated.h"
 
+enum class ECharacterClass : uint8;
 class UNiagaraSystem;
 
 /**
@@ -127,4 +128,8 @@ public:
 	/** 死亡 */
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void Death();
+	
+	/** 获取角色类别 */
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	ECharacterClass GetCharacterClass() const;
 };

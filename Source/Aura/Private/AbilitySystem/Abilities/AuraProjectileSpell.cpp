@@ -133,15 +133,13 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 		{
 			UAuraAbilitySystemLibrary::SetElementType(EffectContextHandle, ElementType);
 		}
-		
-		const int32 AbilityLevel = GetCharacterLevel();
 
 		// 创建伤害效果的 Spec
-		const FGameplayEffectSpecHandle SpecHandle = SourceASC->MakeOutgoingSpec(DamageEffectClass, AbilityLevel, EffectContextHandle);
+		const FGameplayEffectSpecHandle SpecHandle = SourceASC->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
 		// 根据伤害加成类型添加不同的浮点值
 		for (TTuple<FGameplayTag, FScalableFloat>& Pair : BonusTypes)
 		{
-			const float ScaledDamage = Pair.Value.GetValueAtLevel(AbilityLevel);
+			const float ScaledDamage = Pair.Value.GetValueAtLevel(GetAbilityLevel());
 			// 向一个已经创建的 FGameplayEffectSpec（效果规格）中“写入”一个与 GameplayTag 绑定的浮点数值
 			UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, Pair.Key, ScaledDamage);
 			

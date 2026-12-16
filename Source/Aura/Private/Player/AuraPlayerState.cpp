@@ -40,9 +40,40 @@ AAuraPlayerState::AAuraPlayerState()
 void AAuraPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, Level, COND_None, REPNOTIFY_OnChanged);
+	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, PlayerLevel, COND_None, REPNOTIFY_OnChanged);
+	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, XP, COND_None, REPNOTIFY_OnChanged);
 }
 
-void AAuraPlayerState::OnRep_Level(const int32 OldLevel)
+void AAuraPlayerState::SetXP(const int32 InXP)
 {
+	XP = InXP;
+	OnXPChanged.Broadcast(XP);
+}
+
+void AAuraPlayerState::SetPlayerLevel(const int32 InPlayerLevel)
+{
+	PlayerLevel = InPlayerLevel;
+	OnPlayerLevelChanged.Broadcast(PlayerLevel);
+}
+
+void AAuraPlayerState::AddXP(const int32 InXP)
+{
+	XP += InXP;
+	OnXPChanged.Broadcast(XP);
+}
+
+void AAuraPlayerState::AddPlayerLevel(const int32 InLevel)
+{
+	PlayerLevel += InLevel;
+	OnPlayerLevelChanged.Broadcast(PlayerLevel);
+}
+
+void AAuraPlayerState::OnRep_PlayerLevel(const int32 OldPlayerLevel)
+{
+	OnPlayerLevelChanged.Broadcast(PlayerLevel);
+}
+
+void AAuraPlayerState::OnRep_XP(const int32 OldXP)
+{
+	OnXPChanged.Broadcast(XP);
 }

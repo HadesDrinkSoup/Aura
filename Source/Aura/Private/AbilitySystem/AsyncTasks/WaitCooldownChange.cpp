@@ -65,8 +65,7 @@ void UWaitCooldownChange::OnActiveGameplayEffectAddedCallback(UAbilitySystemComp
 	for (FGameplayTag CooldownTag : CooldownTagArray)
 	{
 		// 冷却标签可能出现在 AssetTags 或 GrantedTags 中
-		if (AssetTags.HasTagExact(CooldownTag) ||
-			GrantedTags.HasTagExact(CooldownTag))
+		if (AssetTags.HasTagExact(CooldownTag) || GrantedTags.HasTagExact(CooldownTag))
 		{
 			float TimeRemaining = 0.0f;
 			float Duration = 0.0f;

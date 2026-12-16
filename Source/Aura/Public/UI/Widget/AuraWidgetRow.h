@@ -41,5 +41,3 @@ struct FUIWidgetRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|UI|Message")
 	TSoftObjectPtr<UTexture2D> Image = nullptr;
 };
-
-
