@@ -165,8 +165,11 @@ protected:
 	TSubclassOf<UGameplayEffect> AdditionalEffect;
 	
 	/** 本 BP 额外配置的起始技能（在职业默认技能之前，最终取并集并去重） */
-	UPROPERTY(EditAnywhere, Category = "Aura|Character|Abilities", meta = (DisplayName = "初始技能"))
-	TArray<TSubclassOf<UAuraGameplayAbility>> StartupAbilities;
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Abilities", meta = (DisplayName = "初始主动技能"))
+	TArray<TSubclassOf<UAuraGameplayAbility>> StartupProactiveAbilities;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|Character|Abilities", meta = (DisplayName = "初始被动技能"))
+	TArray<TSubclassOf<UAuraGameplayAbility>> StartupPassiveAbilities;
 	
 	UPROPERTY(EditAnywhere, Category = "Aura|Character|Combat", meta = (DisplayName = "角色溶解材质"))
 	TObjectPtr<UMaterialInstance> MeshDissolveMaterialInstance;

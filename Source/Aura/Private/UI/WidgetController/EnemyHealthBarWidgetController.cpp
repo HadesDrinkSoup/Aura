@@ -5,6 +5,7 @@
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAttributeSet.h"
+#include "Aura/AuraLog.h"
 
 void UEnemyHealthBarWidgetController::BroadCastInitialValues()
 {
@@ -16,7 +17,7 @@ void UEnemyHealthBarWidgetController::BroadCastInitialValues()
 	// 因此只有两个值都有效时才广播；否则等复制到位后由 TryBroadcastInitialValues() 补播。
 	if (AuraAttributeSet->GetMaxHealth() <= 0.f || AuraAttributeSet->GetHealth() <= 0.f) return;
 
-	UE_LOG(LogTemp, Log, TEXT("[HB] BroadCastInitialValues Health=%.1f MaxHealth=%.1f"),
+	UE_LOG(AuraLog, Log, TEXT("[HB] BroadCastInitialValues Health=%.1f MaxHealth=%.1f"),
 		AuraAttributeSet->GetHealth(), AuraAttributeSet->GetMaxHealth());
 
 	OnHealthChanged.Broadcast(AuraAttributeSet->GetHealth(), -1.f);

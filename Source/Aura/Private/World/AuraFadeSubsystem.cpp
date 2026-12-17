@@ -2,6 +2,7 @@
 
 #include "World/AuraFadeSubsystem.h"
 
+#include "Aura/AuraLog.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -88,7 +89,7 @@ void UAuraFadeSubsystem::RefreshCandidates() const
 	if (FadeDistances.Num() != LastLoggedCount)
 	{
 		LastLoggedCount = FadeDistances.Num();
-		UE_LOG(LogTemp, Log, TEXT("[AuraFade] 淡出物 %d 个（材质参数 %s，缩放 %.2f，余量 %.1f）"),
+		UE_LOG(AuraLog, Log, TEXT("[AuraFade] 淡出物 %d 个（材质参数 %s，缩放 %.2f，余量 %.1f）"),
 			FadeDistances.Num(), *FadeDistanceParameterName.ToString(), DistanceScale, ExtraMargin);
 	}
 }

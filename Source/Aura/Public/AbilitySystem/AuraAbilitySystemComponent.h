@@ -73,7 +73,9 @@ public:
 	 * 同一技能类在不同角色上可以绑定不同的键位。
 	 * @param Abilities 已合并去重的技能类列表（AAuraCharacterBase::GetCombinedStartupAbilities 的产物）
 	 */
-	void AddCharacterAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
+	void AddCharacterProactiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
+	
+	void AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
 
 	/**
 	 * 输入「按下」（Enhanced Input 的 Started）。

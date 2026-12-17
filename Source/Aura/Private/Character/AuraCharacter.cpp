@@ -77,8 +77,14 @@ int32 AAuraCharacter::GetCharacterLevel_Implementation() const
 {
 	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
 	check(AuraPlayerState);
-	// PlayerState 也是通过 ICombatInterface 提供等级（它只实现了 _Implementation），
 	return AuraPlayerState->GetPlayerLevel();
+}
+
+void AAuraCharacter::AddXP_Implementation(const int32 InXp)
+{
+	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return AuraPlayerState->AddXP(InXp);
 }
 
 /**

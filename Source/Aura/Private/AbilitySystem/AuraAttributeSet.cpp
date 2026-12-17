@@ -7,6 +7,8 @@
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Aura/AuraLog.h"
 #include "GameFramework/Character.h"
+#include "Interface/CombatInterface.h"
+#include "Interface/PlayerInterface.h"
 #include "Net/UnrealNetwork.h"
 
 UAuraAttributeSet::UAuraAttributeSet()
@@ -216,7 +218,12 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 		UE_LOG(AuraLog, Log, TEXT("%s 受到伤害 %f， 当前生命值%f"), *GetNameSafe(EffectProperties.TargetAvatarActor), LocalIncomingDamage, GetHealth());
 		//是否致命
 		const bool bFatal = NewHealth <= 0.f;
-		const FGameplayTag EffectTag = bFatal ? FAuraGameplayTags::Get().Effects_Death : FAuraGameplayTags::Get().Effects_HitReact;
+		FGameplayTag EffectTag =  FAuraGameplayTags::Get().Effects_HitReact;
+		if (bFatal)
+		{
+			EffectTag = FAuraGameplayTags::Get().Effects_Death;
+			SendXPEvent(EffectProperties);
+		}
 		// 激活统一走 ActivateAbilityTag：死亡带"已死过"的去重守卫，受击反应每次都触发
 		ActivateAbilityTag(EffectProperties, EffectTag);
 	}
@@ -225,7 +232,7 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 	{
 		const float LocalIncomingXPReward = GetIncomingXPReward();
 		SetIncomingXPReward(0.f);
-		UE_LOG(AuraLog, Log, TEXT("XP: %f"), GetIncomingXPReward());
+		IPlayerInterface::Execute_AddXP(EffectProperties.SourceAvatarActor, LocalIncomingXPReward);
 	}
 }
 
@@ -488,4 +495,17 @@ void UAuraAttributeSet::SetEffectProperties(const FGameplayEffectModCallbackData
 			EffectProperties.TargetController = Data.Target.AbilityActorInfo->PlayerController.Get();
 		}
 	}
+}
+
+void UAuraAttributeSet::SendXPEvent(const FEffectProperties& EffectProperties)
+{
+	const int32 CharacterLevel = ICombatInterface::Execute_GetCharacterLevel(EffectProperties.TargetAvatarActor);
+	const ECharacterClass CharacterClass = ICombatInterface::Execute_GetCharacterClass(EffectProperties.TargetCharacter);
+	const int32 XPReward = UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(EffectProperties.TargetAvatarActor, CharacterClass, CharacterLevel);
+
+	const FAuraGameplayTags GameplayTags = FAuraGameplayTags::Get();
+	FGameplayEventData PayloadData;
+	PayloadData.EventTag = GameplayTags.Attributes_Meta_IncomingXP;
+	PayloadData.EventMagnitude = XPReward;
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(EffectProperties.SourceAvatarActor, GameplayTags.Attributes_Meta_IncomingXP, PayloadData);
 }

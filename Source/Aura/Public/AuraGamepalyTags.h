@@ -68,7 +68,7 @@ struct FAuraGameplayTags
 	FGameplayTag Attributes_Derived_HealthRegen;       // 生命恢复 — 受 Vigor + 等级 影响，决定每秒自动恢复的生命值
 	FGameplayTag Attributes_Derived_ManaRegen;         // 法力恢复 — 受 Intelligence + 等级 影响，决定每秒自动恢复的法力值
 	
-	/*** 灵属 */
+	/** 灵属 */
 	//属性克制关系木 → 土 → 雷 → 水 → 火 → 木
 	FGameplayTag Attributes_Affinity_Wood;
 	FGameplayTag Attributes_Affinity_Earth;
@@ -77,6 +77,9 @@ struct FAuraGameplayTags
 	FGameplayTag Attributes_Affinity_Fire;
 	TMap<FGameplayTag,FGameplayTag> DamageTypesToResistances;
 	TMap<FGameplayTag, FGameplayTag> ElementAffinityPairs;
+	
+	/** 元属性 */
+	FGameplayTag Attributes_Meta_IncomingXP;
 	
 	/** 加成类型 */
 	FGameplayTag Damage_Bonus_Physical;	    //物理加成

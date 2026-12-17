@@ -8,6 +8,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Aura/Aura.h"
+#include "Aura/AuraLog.h"
 #include "CollisionQueryParams.h"
 #include "Engine/World.h"
 
@@ -19,13 +20,13 @@ void UAuraProjectileSpell::SpawnProjectile(const FVector& ProjectileTargetLocati
 
 	if (!ProjectileClass)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s: ProjectileClass 未设置，无法生成投射物"), *GetName());
+		UE_LOG(AuraLog, Warning, TEXT("%s: ProjectileClass 未设置，无法生成投射物"), *GetName());
 		return;
 	}
 	
 	if (!AvatarActor->Implements<UCombatInterface>())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s: 施法者未实现 ICombatInterface，无法获取技能插槽位置"), *GetName());
+		UE_LOG(AuraLog, Warning, TEXT("%s: 施法者未实现 ICombatInterface，无法获取技能插槽位置"), *GetName());
 		return;
 	}
 	

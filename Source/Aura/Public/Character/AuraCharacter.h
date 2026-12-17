@@ -18,6 +18,7 @@
 
 #include "CoreMinimal.h"
 #include "Character/AuraCharacterBase.h"
+#include "Interface/PlayerInterface.h"
 #include "AuraCharacter.generated.h"
 
 /**
@@ -29,7 +30,7 @@
  * 属性数值本身不在这里定义，统一由基类 InitDefaultAttributes() 按职业表加载。
  */
 UCLASS()
-class AURA_API AAuraCharacter : public AAuraCharacterBase
+class AURA_API AAuraCharacter : public AAuraCharacterBase, public IPlayerInterface
 {
 	GENERATED_BODY()
 public:
@@ -64,6 +65,10 @@ public:
 	
 	/** 玩家等级存放在 PlayerState（跨死亡保留、且会被复制到客户端）；check 用于暴露 PlayerState 类型配错 */
 	virtual int32 GetCharacterLevel_Implementation() const override;
+	
+	/** PlayerInterfaceBegin */
+	virtual void AddXP_Implementation(const int32 InXp) override;
+	/** PlayerInterfaceEnd */
 
 protected:
 	/**

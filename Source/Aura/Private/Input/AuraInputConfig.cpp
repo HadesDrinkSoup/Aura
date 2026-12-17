@@ -5,6 +5,8 @@
 
 #include "Input/AuraInputConfig.h"
 
+#include "Aura/AuraLog.h"
+
 /**
  * 按 GameplayTag 顺序查找对应的输入动作。
  * 调用方：需要"由标签反查按键"的场景（例如按键提示 UI）。
@@ -25,7 +27,7 @@ const UInputAction* UAuraInputConfig::FindInputActionForTag(const FGameplayTag& 
 	// 遍历结束仍未命中：按需要给出错误日志（调用方通常无法自己判断是"没配"还是"配错"）
 	if (bLogFound)
 	{
-		UE_LOG(LogTemp, Error, TEXT("在InputConfig [%s] 中缺少输入标签 [%s]"), *GetNameSafe(this), *InputTag.ToString());
+		UE_LOG(AuraLog, Error, TEXT("在InputConfig [%s] 中缺少输入标签 [%s]"), *GetNameSafe(this), *InputTag.ToString());
 	}
 	// 返回空指针，调用方必须判空
 	return nullptr;

@@ -1,6 +1,8 @@
 // Study Game Ability System _Hades
 
 #include "AbilitySystem/ModMagnitudeCalculation/Common/AuraMMCBase.h"
+
+#include "Aura/AuraLog.h"
 #include "GameplayEffect.h"
 #include "GameplayEffectTypes.h"
 #include "Interface/CombatInterface.h"
@@ -15,7 +17,7 @@ void UAuraMMCBase::CaptureTargetAttribute(const FGameplayAttribute& Attribute)
 {
 	if (!Attribute.IsValid())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("%s: 尝试捕获无效属性，已忽略"), *GetClass()->GetName());
+		UE_LOG(AuraLog, Warning, TEXT("%s: 尝试捕获无效属性，已忽略"), *GetClass()->GetName());
 		return;
 	}
 
@@ -51,7 +53,7 @@ float UAuraMMCBase::GetCapturedMagnitude(const FGameplayAttribute& Attribute,
 	if (!Definition)
 	{
 		// 属于代码配置错误：子类忘记在构造函数中登记该属性
-		UE_LOG(LogTemp, Warning, TEXT("%s: 属性 %s 未登记到 RelevantAttributesToCapture，按 0 处理"),
+		UE_LOG(AuraLog, Warning, TEXT("%s: 属性 %s 未登记到 RelevantAttributesToCapture，按 0 处理"),
 			*GetClass()->GetName(), *Attribute.GetName());
 		return 0.f;
 	}

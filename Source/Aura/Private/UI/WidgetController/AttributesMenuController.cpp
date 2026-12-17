@@ -5,13 +5,14 @@
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "AbilitySystem/Data/AttributesInfoRow.h"
+#include "Aura/AuraLog.h"
 #include "Engine/DataTable.h"
 
 void UAttributesMenuController::BroadCastInitialValues()
 {
 	if (!AttributeInfoDataTable)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
+		UE_LOG(AuraLog, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
 		return;
 	}
 
@@ -39,14 +40,14 @@ void UAttributesMenuController::BroadcastAttributeInfo(const FGameplayTag& Attri
 {
 	if (!AttributeInfoDataTable)
 	{
-		UE_LOG(LogTemp, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
+		UE_LOG(AuraLog, Error, TEXT("[AttributesMenuController] AttributeInfoDataTable 未配置，请在 Bp_AttributesMenuController 的 Attributes Information 中指定 DT_AttributesInfo"));
 		return;
 	}
 
 	const FAuraAttributeInfo* Row = AttributeInfoDataTable->FindRow<FAuraAttributeInfo>(AttributeTag.GetTagName(),TEXT("AttributesMenuController::BroadcastAttributeInfo"));
 	if (!Row)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[AttributesMenuController] DT_AttributesInfo 中缺少行 [%s]，已跳过该属性"), *AttributeTag.ToString());
+		UE_LOG(AuraLog, Warning, TEXT("[AttributesMenuController] DT_AttributesInfo 中缺少行 [%s]，已跳过该属性"), *AttributeTag.ToString());
 		return;
 	}
 

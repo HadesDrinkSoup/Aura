@@ -44,14 +44,14 @@ void UAuraAbilitySystemComponent::InitAbilityActorInfo(AActor* InOwnerActor, AAc
  * CastChecked 意味着列表里混入非 UAuraGameplayAbility 的类会直接触发断言崩溃（不是静默跳过）。
  * 输入标签为空时添加空标签不会报警，但该技能将永远无法被输入匹配到。
  */
-void UAuraAbilitySystemComponent::AddCharacterAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)
+void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)
 {
 	for (const TSubclassOf AbilityClass : Abilities)
 	{
 		if (!AbilityClass) return;
 		const AActor* OwnerAvatarActor = GetAvatarActor();
 		if (!OwnerAvatarActor || !OwnerAvatarActor->Implements<UCombatInterface>()) continue;
-		FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, 1);
+		FGameplayAbilitySpec AbilitySpec(AbilityClass, 1);
 		if (const UAuraGameplayAbility* AuraAbility = CastChecked<UAuraGameplayAbility>(AbilitySpec.Ability))
 		{
 			AbilitySpec.GetDynamicSpecSourceTags().AddTag(AuraAbility->AbilityInputTag);
@@ -60,6 +60,15 @@ void UAuraAbilitySystemComponent::AddCharacterAbilities(const TArray<TSubclassOf
 	}
 	StartupAbilitiesGiven.Broadcast();
 	bStartupAbilitiesGiven = true;
+}
+
+void UAuraAbilitySystemComponent::AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)
+{
+	for (const TSubclassOf AbilityClass: Abilities)
+	{
+		FGameplayAbilitySpec AbilitySpec(AbilityClass, 1);
+		GiveAbilityAndActivateOnce(AbilitySpec);
+	}
 }
 
 // -----------------------------------------------------------------------------

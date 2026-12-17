@@ -28,6 +28,7 @@
 #include "NiagaraFunctionLibrary.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Aura/Aura.h"
+#include "Aura/AuraLog.h"
 
 /**
  * 构造：搭组件树并配碰撞。
@@ -201,7 +202,7 @@ void AAuraProjectile::OnSphereComponentBeginOverlap(UPrimitiveComponent* Overlap
 		}
 		else
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[AuraProjectile] %s 命中 %s，但 DamageEffectSpecHandle 无效（检查技能的 DamageEffectClass 是否为空），本次不结算伤害"), *GetName(), *OtherActor->GetName());
+			UE_LOG(AuraLog, Warning, TEXT("[AuraProjectile] %s 命中 %s，但 DamageEffectSpecHandle 无效（检查技能的 DamageEffectClass 是否为空），本次不结算伤害"), *GetName(), *OtherActor->GetName());
 		}
 	}
 	

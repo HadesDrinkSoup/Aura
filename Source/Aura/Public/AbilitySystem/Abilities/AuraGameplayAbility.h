@@ -40,12 +40,5 @@ public:
 	 * 留空则该技能永远不会被输入触发，只能由代码或蓝图直接 TryActivateAbility。
 	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Ability|Input", meta = (DisplayName = "技能输入标签"))
-	FGameplayTag AbilityInputTag;
-
-	/**
-	 * 本次施法使用的技能等级：直接取施法者的角色等级（ICombatInterface::GetCharacterLevel），
-	 * 也就是「技能等级 = 角色等级」——角色一升级，下一次施法立刻按新等级去查 CurveTable。
-	 */
-	UFUNCTION(BlueprintPure, Category="Ability")
-	int32 GetCharacterLevel() const;
+	FGameplayTag AbilityInputTag;;
 };

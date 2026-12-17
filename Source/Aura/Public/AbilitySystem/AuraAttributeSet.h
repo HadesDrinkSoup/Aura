@@ -461,4 +461,6 @@ private:
 	 * @param EffectProperties 输出参数，调用方负责先默认构造
 	 */
 	static void SetEffectProperties(const FGameplayEffectModCallbackData& Data, FEffectProperties& EffectProperties);
+
+	static void SendXPEvent(const FEffectProperties& EffectProperties);
 };

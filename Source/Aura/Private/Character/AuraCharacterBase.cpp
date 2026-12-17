@@ -148,8 +148,8 @@ const FCharacterClassDefaultInfo* AAuraCharacterBase::FindClassDefaultInfo() con
  */
 TArray<TSubclassOf<UAuraGameplayAbility>> AAuraCharacterBase::GetCombinedStartupAbilities() const
 {
-	TArray<TSubclassOf<UAuraGameplayAbility>> Abilities = StartupAbilities;
-
+	TArray<TSubclassOf<UAuraGameplayAbility>> Abilities = StartupProactiveAbilities;
+	
 	// 表只取一次：职业默认信息与通用能力都挂在同一份 DA_CharacterClassInfo 上，
 	// 合并成一次查询既省一次软引用解析，也让两段逻辑共享同一个"表是否存在"的判空。
 	const UCharacterClassInfo* CharacterClassInfo = UAuraAbilitySystemLibrary::GetCharacterClassInfo(this);
@@ -227,8 +227,7 @@ void AAuraCharacterBase::InitDefaultAttributes()
 	const TSubclassOf<UGameplayEffect> CommonElementAffinity = ClassInfo ? ClassInfo->CommonElementAffinity : nullptr;
 
 	// 各类 GE 一个都没配：没有任何属性可施加，直接返回（避免白建上下文）
-	if (!PrimaryAttributeEffect && !DerivedAttributeEffect && !CommonElementAffinity
-		 && !PoolAttributeEffect && !AdditionalEffect)
+	if (!PrimaryAttributeEffect && !DerivedAttributeEffect && !CommonElementAffinity && !PoolAttributeEffect && !AdditionalEffect)
 	{
 		return;
 	}
@@ -314,5 +313,6 @@ void AAuraCharacterBase::ApplyEffectToSelf(const TSubclassOf<UGameplayEffect> Ef
 void AAuraCharacterBase::AddCharacterAbilities() const
 {
 	if (!HasAuthority() || !AbilitySystemComponent) return;
-	AbilitySystemComponent->AddCharacterAbilities(GetCombinedStartupAbilities());
+	AbilitySystemComponent->AddCharacterProactiveAbilities(GetCombinedStartupAbilities());
+	AbilitySystemComponent->AddCharacterPassiveAbilities(StartupPassiveAbilities);
 }

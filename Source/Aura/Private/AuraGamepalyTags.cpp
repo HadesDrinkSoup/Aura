@@ -173,6 +173,9 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 	GameplayTags.ElementAffinityPairs.Add(GameplayTags.Damage_Element_Water, GameplayTags.Attributes_Affinity_Water);
 	GameplayTags.ElementAffinityPairs.Add(GameplayTags.Damage_Element_Fire, GameplayTags.Attributes_Affinity_Fire);
 
+	/** 元属性 */
+	GameplayTags.Attributes_Meta_IncomingXP = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Attributes.Meta.IncomingXP"), FString(TEXT("经验")));
 	
 	/** 攻击反馈 */
 	
