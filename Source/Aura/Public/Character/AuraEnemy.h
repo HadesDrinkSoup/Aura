@@ -21,11 +21,12 @@ class UBehaviorTree;
 class AAuraAIController;
 class UEnemyHealthBarWidgetController;
 class UWidgetComponent;
+class APlayerState;
 /**
  * 敌方角色 —— 可被玩家光标检测并高亮
  *
  * 继承链：ACharacter → AAuraCharacterBase（带 Weapon 骨骼网格组件）→ AAuraEnemy
- * 接口：IEnemyInterface，由 AuraPlayerController::UpdateCursorTarget() 驱动高亮切换
+ * 接口：IEnemyInterface（光标高亮 + 伤害贡献发奖）
  */
 UCLASS()
 class AURA_API AAuraEnemy : public AAuraCharacterBase, public IEnemyInterface
@@ -59,6 +60,10 @@ public:
 	virtual int32 GetCharacterLevel_Implementation() const override {return Level;}
 	
 	virtual void Death_Implementation() override;
+
+	virtual void RecordDamageContribution_Implementation(APlayerState* InPlayerState, float Damage) override;
+
+	virtual void RewardDamageContributors_Implementation(int32 XPReward) override;
 	
 	void HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount);
 	
@@ -108,4 +113,10 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category="Aura|AI")
 	TObjectPtr<UBehaviorTree> BehaviorTree;
+
+	/** 按 PlayerState 累计对本敌人造成的有效伤害；用 PlayerState 以便重生后仍认同一玩家 */
+	TMap<TWeakObjectPtr<APlayerState>, float> DamageByPlayer;
+
+	/** 防止对同一敌人造成两次周期性伤害或重复回调 */
+	bool bDamageContributorXPRewarded = false;
 };

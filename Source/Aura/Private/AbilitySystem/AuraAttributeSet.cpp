@@ -7,7 +7,9 @@
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Aura/AuraLog.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/Pawn.h"
 #include "Interface/CombatInterface.h"
+#include "Interface/EnemyInterface.h"
 #include "Interface/PlayerInterface.h"
 #include "Net/UnrealNetwork.h"
 
@@ -173,6 +175,8 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
 		if (GetHealth() <= 0.f)
 		{
+			// 周期/环境 GE 直接写 Health 时也要结算此前记录的玩家贡献。
+			SendXPEvent(EffectProperties);
 			// 激活统一走 ActivateAbilityTag：死亡带"已死过"的去重守卫，受击反应每次都触发
 			ActivateAbilityTag(EffectProperties, FAuraGameplayTags::Get().Effects_Death);
 		}
@@ -211,11 +215,25 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 			return;
 		}
 		
+		// 只累计实际扣掉的生命值，不把过量伤害算作额外贡献。
+		const float AppliedDamage = FMath::Min(LocalIncomingDamage, GetHealth());
+		if (EffectProperties.TargetAvatarActor &&
+			EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>())
+		{
+			if (const APawn* SourcePawn = Cast<APawn>(EffectProperties.SourceAvatarActor))
+			{
+				IEnemyInterface::Execute_RecordDamageContribution(
+					EffectProperties.TargetAvatarActor,
+					SourcePawn->GetPlayerState(),
+					AppliedDamage);
+			}
+		}
+
 		const float NewHealth = GetHealth() - LocalIncomingDamage;
 		
 		SetHealth(FMath::Clamp(NewHealth, 0.f, GetMaxHealth()));
 		
-		UE_LOG(AuraLog, Log, TEXT("%s 受到伤害 %f， 当前生命值%f"), *GetNameSafe(EffectProperties.TargetAvatarActor), LocalIncomingDamage, GetHealth());
+		UE_LOG(AuraLog, Log, TEXT("%s 受到伤害 %f， 当前生命值%f"), *GetNameSafe(EffectProperties.TargetAvatarActor), AppliedDamage, GetHealth());
 		//是否致命
 		const bool bFatal = NewHealth <= 0.f;
 		FGameplayTag EffectTag =  FAuraGameplayTags::Get().Effects_HitReact;
@@ -499,13 +517,16 @@ void UAuraAttributeSet::SetEffectProperties(const FGameplayEffectModCallbackData
 
 void UAuraAttributeSet::SendXPEvent(const FEffectProperties& EffectProperties)
 {
+	if (!EffectProperties.TargetAvatarActor ||
+		!EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>() ||
+		!EffectProperties.TargetCharacter)
+	{
+		return;
+	}
+
 	const int32 CharacterLevel = ICombatInterface::Execute_GetCharacterLevel(EffectProperties.TargetAvatarActor);
 	const ECharacterClass CharacterClass = ICombatInterface::Execute_GetCharacterClass(EffectProperties.TargetCharacter);
-	const int32 XPReward = UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(EffectProperties.TargetAvatarActor, CharacterClass, CharacterLevel);
-
-	const FAuraGameplayTags GameplayTags = FAuraGameplayTags::Get();
-	FGameplayEventData PayloadData;
-	PayloadData.EventTag = GameplayTags.Attributes_Meta_IncomingXP;
-	PayloadData.EventMagnitude = XPReward;
-	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(EffectProperties.SourceAvatarActor, GameplayTags.Attributes_Meta_IncomingXP, PayloadData);
+	const int32 XPReward = UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(
+		EffectProperties.TargetAvatarActor, CharacterClass, CharacterLevel);
+	IEnemyInterface::Execute_RewardDamageContributors(EffectProperties.TargetAvatarActor, XPReward);
 }

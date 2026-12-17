@@ -58,8 +58,21 @@ void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TS
 			GiveAbility(AbilitySpec);
 		}
 	}
-	StartupAbilitiesGiven.Broadcast();
 	bStartupAbilitiesGiven = true;
+	StartupAbilitiesGiven.Broadcast();
+}
+
+void UAuraAbilitySystemComponent::OnRep_ActivateAbilities()
+{
+	Super::OnRep_ActivateAbilities();
+
+	// GiveAbility 只在服务器执行；客户端靠 ActivatableAbilities 复制。此处补齐「启动技能已就绪」信号，
+	// 否则客户端 Overlay 绑到 StartupAbilitiesGiven 后永远等不到广播，技能图标不显示。
+	if (!bStartupAbilitiesGiven)
+	{
+		bStartupAbilitiesGiven = true;
+		StartupAbilitiesGiven.Broadcast();
+	}
 }
 
 void UAuraAbilitySystemComponent::AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)

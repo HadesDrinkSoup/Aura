@@ -11,6 +11,8 @@
 #include "UObject/Interface.h"
 #include "EnemyInterface.generated.h"
 
+class APlayerState;
+
 UINTERFACE(MinimalAPI)
 class UEnemyInterface : public UInterface
 {
@@ -21,6 +23,7 @@ class UEnemyInterface : public UInterface
  * 敌人接口本体。
  * AAuraEnemy 通过 Custom Depth 实现高亮：SetRenderCustomDepth(true) 并写入模板值
  * CUSTOM_DEPTH_RED，由后处理材质把该模板值的像素描边，因此不需要替换角色材质。
+ * 伤害贡献发奖也挂在本接口：AttributeSet 只依赖敌人契约，不 Cast 具体敌人类。
  */
 class AURA_API IEnemyInterface
 {
@@ -44,4 +47,12 @@ public:
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	AActor* GetCombatTaget() const;
+
+	/** 将一次实际扣血记入该敌人的贡献账本（身份用 PlayerState）。 */
+	UFUNCTION(BlueprintNativeEvent)
+	void RecordDamageContribution(APlayerState* InPlayerState, float Damage);
+
+	/** 按账本向贡献者发放经验（具体平分/全额由实现决定）。 */
+	UFUNCTION(BlueprintNativeEvent)
+	void RewardDamageContributors(int32 XPReward);
 };

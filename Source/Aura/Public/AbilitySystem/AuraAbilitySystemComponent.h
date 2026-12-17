@@ -141,6 +141,9 @@ public:
 	bool bStartupAbilitiesGiven = false;
 
 protected:
+	/** 客户端收到技能 Spec 复制后通知 UI；服务器授予时本地已 Broadcast，客户端靠这条路径。 */
+	virtual void OnRep_ActivateAbilities() override;
+
 	/**
 	 * 服务器 → 拥有者客户端：把刚施加的 GE 的 AssetTags 转发给本地 UI。
 	 *

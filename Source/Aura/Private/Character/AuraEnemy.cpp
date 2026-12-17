@@ -12,6 +12,7 @@
 
 #include "AuraGamepalyTags.h"
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
+#include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "Aura/Aura.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -22,6 +23,9 @@
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
+#include "Interface/PlayerInterface.h"
 #include "Player/AuraPlayerController.h"
 #include "Player/AuraPlayerState.h"
 #include "UI/Widget/AuraUserWidget.h"
@@ -165,6 +169,60 @@ void AAuraEnemy::Death_Implementation()
 		AIController->GetBlackboardComponent()->SetValueAsBool(FName("IsDead"), true);
 	}
 	Super::Death_Implementation();
+}
+
+void AAuraEnemy::RecordDamageContribution_Implementation(APlayerState* InPlayerState, const float Damage)
+{
+	if (!HasAuthority() || bDamageContributorXPRewarded)
+	{
+		return;
+	}
+	if (!IsValid(InPlayerState) || !FMath::IsFinite(Damage) || Damage <= 0.f)
+	{
+		return;
+	}
+
+	DamageByPlayer.FindOrAdd(InPlayerState) += Damage;
+}
+
+void AAuraEnemy::RewardDamageContributors_Implementation(const int32 XPReward)
+{
+	if (!HasAuthority() || bDamageContributorXPRewarded)
+	{
+		return;
+	}
+
+	// 这样重入/定期死亡回调就不能触发两次。
+	bDamageContributorXPRewarded = true;
+
+	if (XPReward <= 0)
+	{
+		DamageByPlayer.Reset();
+		return;
+	}
+
+	const FGameplayTag XPEventTag = FAuraGameplayTags::Get().Attributes_Meta_IncomingXP;
+	for (const TPair<TWeakObjectPtr<APlayerState>, float>& Pair : DamageByPlayer)
+	{
+		APlayerState* ContributorPS = Pair.Key.Get();
+		if (!IsValid(ContributorPS) || Pair.Value <= 0.f)
+		{
+			continue;
+		}
+
+		APawn* PlayerPawn = ContributorPS->GetPawn();
+		if (!PlayerPawn || !PlayerPawn->Implements<UPlayerInterface>())
+		{
+			continue;
+		}
+
+		FGameplayEventData PayloadData;
+		PayloadData.EventTag = XPEventTag;
+		PayloadData.EventMagnitude = XPReward;
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerPawn, XPEventTag, PayloadData);
+	}
+
+	DamageByPlayer.Reset();
 }
 
 void AAuraEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, const int32 NewCount)
