@@ -1,15 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraEnemy.h
- * @brief 敌方角色 —— 继承 AAuraCharacterBase，实现 IEnemyInterface 光标高亮接口。
- *
- * 高亮机制基于 Custom Depth + Stencil：
- * - HighlightActor 开启 CustomDepth 并写入 CUSTOM_DEPTH_RED (250) 模板值
- * - UnHighlightActor 关闭 CustomDepth
- * - 后处理材质读取 CustomStencil 缓冲区绘制描边，实现视觉高亮
- */
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -22,23 +12,19 @@ class AAuraAIController;
 class UEnemyHealthBarWidgetController;
 class UWidgetComponent;
 class APlayerState;
-/**
- * 敌方角色 —— 可被玩家光标检测并高亮
- *
- * 继承链：ACharacter → AAuraCharacterBase（带 Weapon 骨骼网格组件）→ AAuraEnemy
- * 接口：IEnemyInterface（光标高亮 + 伤害贡献发奖）
- */
+
+// 每个贡献者的伤害记录：用于时效性过滤
+struct FDamageRecord
+{
+	float TotalDamage = 0.f;
+	float LastDamageTime = 0.f; // GetTimeSeconds() 时间戳
+};
+
 UCLASS()
 class AURA_API AAuraEnemy : public AAuraCharacterBase, public IEnemyInterface
 {
 	GENERATED_BODY()
 public:
-	/**
-	 * 配置两件事：
-	 *  1. 自建 ASC / AttributeSet / 血条组件（玩家角色是借用 PlayerState 的 ASC，这里相反）。
-	 * ASC 用 Minimal 复制模式：敌人不需要把完整 GE 信息发给所有客户端，
-	 * 只要让客户端看到表现（血量、Buff）即可，能显著降低带宽。
-	 */
 	AAuraEnemy();
 
 	/** BeginPlay 中只做 ActorInfo 初始化；服务器与客户端都会进入，InitAbilityActorInfo 自身区分职责 */
@@ -67,7 +53,7 @@ public:
 	
 	void HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount);
 	
-	UPROPERTY(BlueprintReadOnly, Category = "Aura|Enemy|Combat", meta = (DisplayName = "是否受击"))
+	UPROPERTY(BlueprintReadOnly, Category = "Aura|Enemy|Combat")
 	bool bHitReacting = false;
 	
 protected:
@@ -93,6 +79,19 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Enemy|Defaults", meta = (DisplayName = "死亡后存活时间"))
 	float LifeSpan = 5.f;
 	
+	/** 有效伤害时间窗口：最后一次造成伤害超过该秒数，结算时不计入 */
+	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	float XPDamageWindowSeconds = 20.f;
+
+	/** 人数放大系数 g：每多一名贡献者，总经验池增加的比例（"先翻倍"） */
+	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	float XPGrowthPerPlayer = 0.5f;
+
+	/** 人数递减系数 d：每多一名贡献者，每人分得的衰减（"再递减"）
+	 *  必须 d > g 才能得到"每人随人数递减"的曲线 */
+	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	float XPDiminishing = 1.f;
+	
 	/** 头顶血条的 WidgetComponent；构造时挂到根组件上，由蓝图指定 WidgetClass 与显示参数 */
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UWidgetComponent> HealthBar;
@@ -115,7 +114,7 @@ protected:
 	TObjectPtr<UBehaviorTree> BehaviorTree;
 
 	/** 按 PlayerState 累计对本敌人造成的有效伤害；用 PlayerState 以便重生后仍认同一玩家 */
-	TMap<TWeakObjectPtr<APlayerState>, float> DamageByPlayer;
+	TMap<TWeakObjectPtr<APlayerState>, FDamageRecord> DamageByPlayer;
 
 	/** 防止对同一敌人造成两次周期性伤害或重复回调 */
 	bool bDamageContributorXPRewarded = false;

@@ -1,13 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraEnemy.cpp
- * @brief 敌方角色实现 —— 自建 ASC/AttributeSet、配置光标检测碰撞、实现高亮与头顶血条。
- *
- * 与玩家角色的差异：敌人的 ASC 与 AttributeSet 都由本对象用 CreateDefaultSubobject 创建，
- * 复制模式取 Minimal（客户端只需表现数据，不需要完整的 GE 信息）。
- */
-
 #include "Character/AuraEnemy.h"
 
 #include "AuraGamepalyTags.h"
@@ -18,7 +10,6 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Engine/World.h"
-#include "TimerManager.h"
 #include "AI/AuraAIController.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
@@ -173,26 +164,17 @@ void AAuraEnemy::Death_Implementation()
 
 void AAuraEnemy::RecordDamageContribution_Implementation(APlayerState* InPlayerState, const float Damage)
 {
-	if (!HasAuthority() || bDamageContributorXPRewarded)
-	{
-		return;
-	}
-	if (!IsValid(InPlayerState) || !FMath::IsFinite(Damage) || Damage <= 0.f)
-	{
-		return;
-	}
-
-	DamageByPlayer.FindOrAdd(InPlayerState) += Damage;
+	if (!HasAuthority() || bDamageContributorXPRewarded) return;
+	
+	if (!IsValid(InPlayerState) || !FMath::IsFinite(Damage) || Damage <= 0.f) return;
+	FDamageRecord& DamageRecord = DamageByPlayer.FindOrAdd(InPlayerState);
+	DamageRecord.TotalDamage += Damage;
+	DamageRecord.LastDamageTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 }
 
 void AAuraEnemy::RewardDamageContributors_Implementation(const int32 XPReward)
 {
-	if (!HasAuthority() || bDamageContributorXPRewarded)
-	{
-		return;
-	}
-
-	// 这样重入/定期死亡回调就不能触发两次。
+	if (!HasAuthority() || bDamageContributorXPRewarded) return;
 	bDamageContributorXPRewarded = true;
 
 	if (XPReward <= 0)
@@ -200,28 +182,39 @@ void AAuraEnemy::RewardDamageContributors_Implementation(const int32 XPReward)
 		DamageByPlayer.Reset();
 		return;
 	}
+	
+	const float NowTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 
-	const FGameplayTag XPEventTag = FAuraGameplayTags::Get().Attributes_Meta_IncomingXP;
-	for (const TPair<TWeakObjectPtr<APlayerState>, float>& Pair : DamageByPlayer)
+	// 1. 过滤：只保留"在时间窗口内造成过伤害"的玩家
+	TArray<APlayerState*> EligiblePlayer;
+	EligiblePlayer.Reserve(DamageByPlayer.Num());
+	
+	for (const TTuple Pair : DamageByPlayer)
 	{
-		APlayerState* ContributorPS = Pair.Key.Get();
-		if (!IsValid(ContributorPS) || Pair.Value <= 0.f)
-		{
-			continue;
-		}
-
-		APawn* PlayerPawn = ContributorPS->GetPawn();
-		if (!PlayerPawn || !PlayerPawn->Implements<UPlayerInterface>())
-		{
-			continue;
-		}
-
-		FGameplayEventData PayloadData;
-		PayloadData.EventTag = XPEventTag;
-		PayloadData.EventMagnitude = XPReward;
-		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerPawn, XPEventTag, PayloadData);
+		APlayerState* PS = Pair.Key.Get();
+		if (!IsValid(PS) && Pair.Value.TotalDamage <= 0.f && NowTime - Pair.Value.LastDamageTime > XPDamageWindowSeconds) continue;
+		EligiblePlayer.Add(PS);
 	}
-
+	
+	const int32 PlayerCount = EligiblePlayer.Num();
+	if(PlayerCount > 0)
+	{
+		//2. 根据人数放大经验总池，再按人数递减分摊 PerPlayer = XPReward * (1 + g*(N-1)) / (1 + d*(N-1))
+		const float Growth = 1.f + XPGrowthPerPlayer * (PlayerCount - 1);
+		const float Diminish = 1.f + XPDiminishing * (PlayerCount - 1);
+		//3. 经验发放
+		const int32 PerPlayerXP = XPReward * Growth / Diminish;
+		const FGameplayTag XPEventTag = FAuraGameplayTags::Get().Attributes_Meta_IncomingXP;
+		for (const APlayerState* PS : EligiblePlayer)
+		{
+			APawn* PlayerPawn = PS->GetPawn();
+			if (!PlayerPawn || !PlayerPawn->Implements<UPlayerInterface>()) continue;
+			FGameplayEventData PayloadData;
+			PayloadData.EventTag = XPEventTag;
+			PayloadData.EventMagnitude = PerPlayerXP;
+			UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerPawn, XPEventTag, PayloadData);
+		}
+	}
 	DamageByPlayer.Reset();
 }
 
