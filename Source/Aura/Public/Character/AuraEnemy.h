@@ -80,16 +80,16 @@ protected:
 	float LifeSpan = 5.f;
 	
 	/** 有效伤害时间窗口：最后一次造成伤害超过该秒数，结算时不计入 */
-	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Enemy|XP", meta = (ClampMin = "0.0", DisplayName = "有效伤害时间"))
 	float XPDamageWindowSeconds = 20.f;
 
 	/** 人数放大系数 g：每多一名贡献者，总经验池增加的比例（"先翻倍"） */
-	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Enemy|XP", meta = (ClampMin = "0.0", DisplayName = "经验放大系数"))
 	float XPGrowthPerPlayer = 0.5f;
 
 	/** 人数递减系数 d：每多一名贡献者，每人分得的衰减（"再递减"）
 	 *  必须 d > g 才能得到"每人随人数递减"的曲线 */
-	UPROPERTY(EditDefaultsOnly, Category = "XP", meta = (ClampMin = "0.0"))
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Enemy|XP", meta = (ClampMin = "0.0", DisplayName = "经验递减系数"))
 	float XPDiminishing = 1.f;
 	
 	/** 头顶血条的 WidgetComponent；构造时挂到根组件上，由蓝图指定 WidgetClass 与显示参数 */

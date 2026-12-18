@@ -166,7 +166,7 @@ void AAuraEnemy::RecordDamageContribution_Implementation(APlayerState* InPlayerS
 {
 	if (!HasAuthority() || bDamageContributorXPRewarded) return;
 	
-	if (!IsValid(InPlayerState) || !FMath::IsFinite(Damage) || Damage <= 0.f) return;
+	if (!IsValid(InPlayerState) || Damage <= 0.f) return;
 	FDamageRecord& DamageRecord = DamageByPlayer.FindOrAdd(InPlayerState);
 	DamageRecord.TotalDamage += Damage;
 	DamageRecord.LastDamageTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
@@ -182,17 +182,16 @@ void AAuraEnemy::RewardDamageContributors_Implementation(const int32 XPReward)
 		DamageByPlayer.Reset();
 		return;
 	}
-	
-	const float NowTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 
 	// 1. 过滤：只保留"在时间窗口内造成过伤害"的玩家
 	TArray<APlayerState*> EligiblePlayer;
 	EligiblePlayer.Reserve(DamageByPlayer.Num());
 	
+	const float NowTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 	for (const TTuple Pair : DamageByPlayer)
 	{
 		APlayerState* PS = Pair.Key.Get();
-		if (!IsValid(PS) && Pair.Value.TotalDamage <= 0.f && NowTime - Pair.Value.LastDamageTime > XPDamageWindowSeconds) continue;
+		if (!IsValid(PS) || Pair.Value.TotalDamage <= 0.f || NowTime - Pair.Value.LastDamageTime > XPDamageWindowSeconds) continue;
 		EligiblePlayer.Add(PS);
 	}
 	
