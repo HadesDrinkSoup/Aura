@@ -11,13 +11,19 @@
  */
 
 #include "Character/AuraCharacter.h"
+
+#include "NiagaraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Player/AuraPlayerController.h"
 #include "Player/AuraPlayerState.h"
 #include "UI/HUD/AuraHUD.h"
 #include "UI/WidgetController/AuraWidgetController.h"
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "AbilitySystem/AuraAttributeSet.h"
+#include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "UI/Widget/WidgetComponent/LevelUpMessageWidgetComponent.h"
 
 // -----------------------------------------------------------------------------
 // 构造
@@ -25,6 +31,10 @@
 
 AAuraCharacter::AAuraCharacter()
 {
+	LevelUpEffect = CreateDefaultSubobject<UNiagaraComponent>("LevelUpEffect");
+	LevelUpEffect->SetupAttachment(RootComponent);
+	LevelUpEffect->bAutoActivate = false;
+	
 	// --- 移动朝向 ---
 	// 移动时自动将角色旋转至移动方向
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -84,7 +94,92 @@ void AAuraCharacter::AddXP_Implementation(const int32 InXp)
 {
 	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
 	check(AuraPlayerState);
-	return AuraPlayerState->AddXP(InXp);
+	AuraPlayerState->AddXP(InXp);
+}
+
+void AAuraCharacter::AddAttributePoints_Implementation(const int32 InAttributePoints)
+{
+	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	AuraPlayerState->AddAttributePoints(InAttributePoints);
+}
+
+void AAuraCharacter::AddSkillPoints_Implementation(const int32 InSkillPoints)
+{
+	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	AuraPlayerState->AddSkillPoints(InSkillPoints);
+}
+
+void AAuraCharacter::AddPlayerLevel_Implementation(const int32 InLevel)
+{
+	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	AuraPlayerState->AddPlayerLevel(InLevel);
+}
+
+int32 AAuraCharacter::GetXP_Implementation() const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return AuraPlayerState->GetXP();
+}
+
+int32 AAuraCharacter::GetAttributePointsReward_Implementation(const int32 Level) const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return UAuraAbilitySystemLibrary::GetAttributePointReward(AuraPlayerState->LevelUpTable, Level);
+}
+
+int32 AAuraCharacter::GetSkillPointsReward_Implementation(const int32 Level) const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return UAuraAbilitySystemLibrary::GetSkillPointReward(AuraPlayerState->LevelUpTable, Level);
+}
+
+int32 AAuraCharacter::FindPlayerLevelByXP_Implementation(const int32 InXP) const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return UAuraAbilitySystemLibrary::FindLevelByXP(AuraPlayerState->LevelUpTable, InXP);
+}
+
+void AAuraCharacter::LevelUpEffect_Implementation()
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	MulticastLeveUp(AuraPlayerState->GetPlayerLevel());
+}
+
+void AAuraCharacter::MulticastLeveUp_Implementation(const int32 NewLevel)
+{
+	if (LevelUpEffect)
+	{
+		if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+		{
+			FVector ViewLocation;
+			FRotator ViewRotation;
+			PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
+			const FVector EffectLocation = LevelUpEffect->GetComponentLocation();
+			LevelUpEffect->SetWorldRotation((ViewLocation - EffectLocation).Rotation());
+		}
+		LevelUpEffect->Activate(true);
+	}
+
+	if (LeveUpSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, LeveUpSound, GetActorLocation());
+	}
+
+	if (!LevelUpMessageClass) return;
+	
+	ULevelUpMessageWidgetComponent* LevelUpMessage = NewObject<ULevelUpMessageWidgetComponent>(this, LevelUpMessageClass);
+	LevelUpMessage->RegisterComponent();
+	LevelUpMessage->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
+	LevelUpMessage->SetRelativeLocation(FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	LevelUpMessage->ShowLevelUpMessage(NewLevel);
 }
 
 /**

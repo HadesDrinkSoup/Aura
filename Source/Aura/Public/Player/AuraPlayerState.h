@@ -31,15 +31,23 @@ public:
 	UAuraAttributeSet* GetAttributeSet() const {return AttributeSet;}
 	int32 GetPlayerLevel() const {return PlayerLevel;}
 	int32 GetXP() const {return XP;}
+	int32 GetAttributePoints() const {return AttributePoints;}
+	int32 GetSkillPoints() const {return SkillPoints;}
 	
 	void SetXP(const int32 InXP);
 	void SetPlayerLevel(const int32 InPlayerLevel);
+	void SetAttributePoints(const int32 InAttributePoints);
+	void SetSkillPoints(const int32 InSkillPoints);
 	
 	void AddXP(const int32 InXP);
 	void AddPlayerLevel(const int32 InLevel);
+	void AddAttributePoints(const int32 InAttributePoints);
+	void AddSkillPoints(const int32 InSkillPoints);
 	
 	FOnPlayerStateChangedDelegate OnXPChanged;
 	FOnPlayerStateChangedDelegate OnPlayerLevelChanged;
+	FOnPlayerStateChangedDelegate OnAttributePointsChanged;
+	FOnPlayerStateChangedDelegate OnSkillPointsChanged;
 	
 	/** 升级信息表（行类型 FLevelUpInformation），在 BP_AuraPlayerState 中指定 DT_LevelUpInfo */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|PlayerState|Defaults", meta = (DisplayName = "升级信息表"))
@@ -58,10 +66,24 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_XP)
 	int32 XP = 0;
+
+	/** 可自由分配的属性点，升级奖励累加在这里，跨死亡保留 */
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_AttributePoints, meta = (DisplayName = "属性点"))
+	int32 AttributePoints = 0;
+
+	/** 可自由分配的技能点，升级奖励累加在这里，跨死亡保留 */
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_SkillPoints, meta = (DisplayName = "技能点"))
+	int32 SkillPoints = 0;
 	
 	UFUNCTION()
-	void OnRep_PlayerLevel(const int32 OldPlayerLevel);
+	void OnRep_PlayerLevel(const int32 OldPlayerLevel) const;
 	
 	UFUNCTION()
-	void OnRep_XP(const int32 OldXP);
+	void OnRep_XP(const int32 OldXP) const;
+
+	UFUNCTION()
+	void OnRep_AttributePoints(const int32 OldAttributePoints) const;
+
+	UFUNCTION()
+	void OnRep_SkillPoints(const int32 OldSkillPoints) const;
 };

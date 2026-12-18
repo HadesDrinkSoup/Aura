@@ -10,7 +10,7 @@
  * DataTable 行：升级所需累计经验与奖励。
  *
  * Row Name 必须是等级数字（如 "2"、"3"…），表示「到达该等级」的配置；1 级不需要行。
- * 配合 DT_LevelUpInfo 使用，由 UAuraAbilitySystemLibrary::FindLevelForXP 查询。
+ * 配合 DT_LevelUpInfo 使用，由 UAuraAbilitySystemLibrary::FindLevelByXP 查询。
  */
 USTRUCT(BlueprintType)
 struct FLevelUpInformation : public FTableRowBase

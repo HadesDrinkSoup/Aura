@@ -9,6 +9,7 @@
 #include "Aura/AuraLog.h"
 #include "Engine/DataTable.h"
 #include "Player/AuraPlayerState.h"
+#include "UI/Widget/AuraWidgetRow.h"
 
 void UOverlayWidgetController::BroadCastInitialValues()
 {
@@ -27,6 +28,11 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 {
 	if (bCallbacksBound) return;
 	AuraPlayerState->OnXPChanged.AddUObject(this, &UOverlayWidgetController::OnXPChanged);
+	AuraPlayerState->OnPlayerLevelChanged.AddLambda(
+		[this](const int32 NewLevel)
+		{
+			OnLevelChanged.Broadcast(NewLevel);
+		});
 	
 	AuraAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(AuraAttributeSet->GetHealthAttribute())
 		.AddLambda([this](const FOnAttributeChangeData& Data)
@@ -102,7 +108,7 @@ void UOverlayWidgetController::OnXPChanged(const int32 NewXP) const
 	}
 
 	// 当前等级：表行名是等级数字，LevelUpRequirement 为到达该级的累计 XP
-	const int32 Level = UAuraAbilitySystemLibrary::FindLevelForXP(LevelUpTable, NewXP);
+	const int32 Level = UAuraAbilitySystemLibrary::FindLevelByXP(LevelUpTable, NewXP);
 
 	// 本级起点：1 级从 0 开始，否则取「当前等级」那一行的累计要求
 	int32 PrevRequirement = 0;

@@ -1,43 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file ExecutionCalculation_Damage.cpp
- * @brief 伤害结算：技能基础伤害 + 施法者攻击力 → 目标防御减伤 → 元素修正 → 暴击 → 写入 IncomingDamage。
- *
- * 数据流（谁提供什么）：
- *  - 技能（UAuraProjectileSpell::SpawnProjectile）把 DamageTypes 里的每一项都以 SetByCaller 写进 Spec：
- *    key 是伤害加成类型 tag，magnitude 是按技能等级查表得到的值；
- *    同一个技能还会把自己的元素（DamageType）写进效果上下文，随 Spec 一起走到结算端。
- *  - 本类负责按 tag 把基础伤害分流成两条通道：
- *      Bonus.Physical → 加上 PhysicalAttack，之后按受击者 Armor 减伤；
- *      Bonus.Magical  → 加上 MagicalAttack，之后按受击者 MagicResistance 减伤；
- *    通道决定「怎么算」，元素决定「算什么」：技能标了 Damage.Element.Fire，这一击的两条通道
- *    就整体按火元素结算，不需要再额外配一条元素伤害；
- *  - 元素修正是本类的核心（受击者五项亲和都参与，不只是「克制它的那一项」）：
- *      先减掉通用基线：有效亲和 = max(亲和 - AffinityBaseline, 0)，通用 +10 不直接换伤害
- *      出手增伤 = 施法者[本次元素]有效亲和 × (+ Gain)
- *      受击减伤 = 受击者[克制本次元素]有效亲和 × (- Mitigation)
- *      受击增伤 = 受击者[被本次元素克制，即生它]有效亲和 × (+ Weakness)
- *      三段都用同一种递减公式，常数分别是 ElementalMasteryConstant / ElementalResistanceConstant / ElementalWeaknessConstant。
- *    元素唯一来源是效果上下文里的 DamageType，没有标就不是元素攻击（不修正）。
- *  - 结果只写入 IncomingDamage（Meta 属性），扣血、受击、死亡动画交给
- *    UAuraAttributeSet::PostGameplayEffectExecute，这里不直接改 Health；
- *    伤害飘字则在本类结算完成后由 ExecuteDamageCue 投递给「造成/受到伤害的本地玩家」。
- *  - 减伤是纯函数：CalculateFinalDamage / CalculateElementalMasteryRatio / CalculateElementElementResistancesRatio / CalculateElementalWeaknessRatio。
- *
- * 为什么用 Meta 属性中转，而不是直接对 Health 做 Additive：
- *  - 伤害需要先算清楚、再一次性结算：直接改 Health 时想再叠暴击/固伤/护盾就没地方挂了；
- *  - PostGameplayEffectExecute 里能同时拿到「伤害数值」和「施法者/受击者」，是死亡判定的落点；
- *  - Meta 属性每次结算后被清零（在 AttributeSet），不会被误当成持续数值。
- *
- * 调试日志：
- *  - 控制台变量 Aura.Damage.Log（默认 1）开启时，每次结算都把各段基础值/攻击/防御、
- *    元素修正（增伤、减伤、弱点各自的比例与最终倍率）、暴击与最终伤害打到日志
- *    （统一 [AuraDamage] 前缀）；调参时在输出日志里过滤 [AuraDamage] 即可对比不同亲和配置；
- *  - 命中/闪避与暴击的骰子也在本类掷：闪避写 0 伤害，AttributeSet 照常走受击流程，
- *    暴击在写入 IncomingDamage 前乘 CriticalAttackConstant。
- */
-
 #include "AbilitySystem/ExecutionCalculation/ExecutionCalculation_Damage.h"
 
 #include "AbilitySystemComponent.h"

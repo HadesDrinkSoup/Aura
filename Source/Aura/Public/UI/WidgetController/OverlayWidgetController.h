@@ -6,7 +6,6 @@
 #include "GameplayTagContainer.h"
 #include "Engine/DataTable.h"
 #include "UI/WidgetController/AuraWidgetController.h"
-#include "UI/Widget/AuraWidgetRow.h"
 #include "OverlayWidgetController.generated.h"
 
 class UAbilityInfo;
@@ -44,6 +43,9 @@ public:
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnXPPercentChangedDelegate OnXPPercentChanged;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FOnLevelChangedDelegae OnLevelChanged;
 	
 protected:
 	

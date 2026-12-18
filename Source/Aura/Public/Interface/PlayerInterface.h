@@ -20,4 +20,28 @@ class AURA_API IPlayerInterface
 public:
 	UFUNCTION(BlueprintNativeEvent)
 	void AddXP(const int32 InXp);
+	
+	UFUNCTION(BlueprintNativeEvent)
+	void AddAttributePoints(const int32 InAttributePoints);
+	
+	UFUNCTION(BlueprintNativeEvent)
+	void AddSkillPoints(const int32 InSkillPoints);
+	
+	UFUNCTION(BlueprintNativeEvent)
+	void AddPlayerLevel(const int32 InLevel);
+	
+	UFUNCTION(BlueprintNativeEvent)
+	int32 GetXP() const;
+	
+	UFUNCTION(BlueprintNativeEvent)
+	int32 GetAttributePointsReward(const int32 Level) const;
+	
+	UFUNCTION(BlueprintNativeEvent)
+	int32 GetSkillPointsReward(const int32 Level) const;
+	
+	UFUNCTION(BlueprintNativeEvent)
+	int32 FindPlayerLevelByXP(const int32 InXP) const;
+	
+	UFUNCTION(BlueprintNativeEvent)
+	void LevelUpEffect();
 };

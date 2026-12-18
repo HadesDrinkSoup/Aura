@@ -19,6 +19,7 @@
 
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "AbilitySystem/Data/LevelUpInfoRow.h"
+#include "Aura/AuraLog.h"
 #include "AuraGameplayEffectContext.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
@@ -126,7 +127,7 @@ const UCharacterClassInfo* UAuraAbilitySystemLibrary::GetCharacterClassInfo(cons
  * 遍历升级表：行名解析为等级数字，XP 达到该行 LevelUpRequirement 则至少是该等级。
  * 取满足条件的最大等级；无有效行或表未配置时保持 1 级。
  */
-int32 UAuraAbilitySystemLibrary::FindLevelForXP(const UDataTable* LevelUpTable, const int32 XP)
+int32 UAuraAbilitySystemLibrary::FindLevelByXP(const UDataTable* LevelUpTable, const int32 XP)
 {
 	int32 Level = 1;
 	if (!LevelUpTable || XP < 0)
@@ -136,7 +137,7 @@ int32 UAuraAbilitySystemLibrary::FindLevelForXP(const UDataTable* LevelUpTable, 
 
 	for (const FName& RowName : LevelUpTable->GetRowNames())
 	{
-		const FLevelUpInformation* Info = LevelUpTable->FindRow<FLevelUpInformation>(RowName, TEXT("FindLevelForXP"));
+		const FLevelUpInformation* Info = LevelUpTable->FindRow<FLevelUpInformation>(RowName, TEXT("FindLevelByXP"));
 		if (!Info)
 		{
 			continue;
@@ -150,6 +151,28 @@ int32 UAuraAbilitySystemLibrary::FindLevelForXP(const UDataTable* LevelUpTable, 
 	}
 
 	return Level;
+}
+
+int32 UAuraAbilitySystemLibrary::GetAttributePointReward(const UDataTable* LevelUpTable, const int32 Level)
+{
+	if (!LevelUpTable || Level < 2) return 0;
+	const FLevelUpInformation* Row = LevelUpTable->FindRow<FLevelUpInformation>(FName(*FString::FromInt(Level)), TEXT("GetAttributePointReward"), false);
+	if (!Row)
+	{
+		UE_LOG(AuraLog, Warning, TEXT("升级表缺少等级 %d 的AttributePointReward行，奖励按 0 处理"), Level);
+	}
+	return Row->AttributePointReward;
+}
+
+int32 UAuraAbilitySystemLibrary::GetSkillPointReward(const UDataTable* LevelUpTable, const int32 Level)
+{
+	if (!LevelUpTable || Level < 2) return 0;
+	const FLevelUpInformation* Row = LevelUpTable->FindRow<FLevelUpInformation>(FName(*FString::FromInt(Level)), TEXT("GetSkillPointReward"), false);
+	if (!Row)
+	{
+		UE_LOG(AuraLog, Warning, TEXT("升级表缺少等级 %d GetSkillPointReward，奖励按 0 处理"), Level);
+	}
+	return Row->SkillPointReward;
 }
 
 bool UAuraAbilitySystemLibrary::IsDodge(const FGameplayEffectContextHandle EffectContextHandle)
@@ -214,10 +237,31 @@ bool UAuraAbilitySystemLibrary::IsFriend(AActor* FirstActor, AActor* SecondActor
 int32 UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(const UObject* WorldContextObject, const ECharacterClass CharacterClass, const int32 CharacterLevel)
 {
 	const UCharacterClassInfo* CharacterClassInfo = GetCharacterClassInfo(WorldContextObject);
-	if (!CharacterClassInfo) return 0;
-	const FCharacterClassDefaultInfo* CharacterClassDefaultInfo = CharacterClassInfo->FindCharacterClassInformation(CharacterClass);
-	const float XPReward = CharacterClassDefaultInfo->XPReward.GetValueAtLevel(CharacterLevel);
-	return XPReward;
+	if (!CharacterClassInfo)
+	{
+		return 0;
+	}
+
+	const FCharacterClassDefaultInfo* ClassDefaults = CharacterClassInfo->FindCharacterClassInformation(CharacterClass);
+	if (!ClassDefaults)
+	{
+		UE_LOG(AuraLog, Warning, TEXT("职业 %s 未配置在 CharacterClassInfo 中，经验奖励按 0 处理"), *UEnum::GetValueAsString(CharacterClass));
+		return 0;
+	}
+
+	// FScalableFloat 内部缓存的是曲线裸指针。曲线表在编辑器里重载、删行时，
+	// 这份缓存可能不失效，GetValueAtLevel 会直接对悬空指针 Eval，表现为访问违例。
+	// 赋值走 operator=，会清掉缓存，再按当前曲线表重新查找。
+	const FScalableFloat XPReward = ClassDefaults->XPReward;
+
+	const FString Context(TEXT("GetXPRewardByCharacterClassAndLevel"));
+	if (!XPReward.Curve.RowName.IsNone() && XPReward.Curve.CurveTable && !IsValid(XPReward.Curve.CurveTable))
+	{
+		UE_LOG(AuraLog, Warning, TEXT("职业 %s 的经验奖励曲线表已失效，改用基础值 %f"), *UEnum::GetValueAsString(CharacterClass), XPReward.Value);
+		return FMath::TruncToInt(XPReward.Value);
+	}
+
+	return XPReward.GetValueAtLevel(CharacterLevel, &Context);
 }
 
 namespace

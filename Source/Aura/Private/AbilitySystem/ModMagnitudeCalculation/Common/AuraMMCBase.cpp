@@ -38,11 +38,14 @@ void UAuraMMCBase::CaptureTargetAttributes(const FGameplayAttribute& FirstAttrib
 
 const FGameplayEffectAttributeCaptureDefinition* UAuraMMCBase::FindCaptureDefinition(const FGameplayAttribute& Attribute) const
 {
-	return RelevantAttributesToCapture.FindByPredicate(
-		[&Attribute](const FGameplayEffectAttributeCaptureDefinition& Definition)
-		{
-			return Definition.AttributeToCapture == Attribute;
-		});
+	for (const FGameplayEffectAttributeCaptureDefinition& Definition : RelevantAttributesToCapture)
+    {
+        if (Definition.AttributeToCapture == Attribute)
+        {
+            return &Definition;
+        }
+    }
+    return nullptr;
 }
 
 float UAuraMMCBase::GetCapturedMagnitude(const FGameplayAttribute& Attribute,
@@ -53,8 +56,7 @@ float UAuraMMCBase::GetCapturedMagnitude(const FGameplayAttribute& Attribute,
 	if (!Definition)
 	{
 		// 属于代码配置错误：子类忘记在构造函数中登记该属性
-		UE_LOG(AuraLog, Warning, TEXT("%s: 属性 %s 未登记到 RelevantAttributesToCapture，按 0 处理"),
-			*GetClass()->GetName(), *Attribute.GetName());
+		UE_LOG(AuraLog, Warning, TEXT("%s: 属性 %s 未登记到 RelevantAttributesToCapture，按 0 处理"), *GetClass()->GetName(), *Attribute.GetName());
 		return 0.f;
 	}
 
@@ -79,14 +81,10 @@ FAggregatorEvaluateParameters UAuraMMCBase::BuildEvaluateParameters(const FGamep
 int32 UAuraMMCBase::GetCharacterLevelFromSpec(const FGameplayEffectSpec& Spec)
 {
 	const FGameplayEffectContext* EffectContext = Spec.GetContext().Get();
-	if (!EffectContext) return 0;
-
-	// 默认从 SourceObject 解析（InitDefaultAttributes 中会把角色自身设为 SourceObject）
-	// 空指针或没实现 ICombatInterface 都返回 0：Execute_ 内部的两个 check 在 Development 下
-	// 会断言、在 Shipping 下会被编译掉并静默返回 0，这里自己判掉，让 MMC 明确按 0 级算。
-	// 用 Implements<>（和 Execute_ 的 check 同一判定），Cast 到接口会把蓝图实现判成 nullptr。
+	if (!EffectContext) return 1;
+	
 	const UObject* SourceObject = EffectContext->GetSourceObject();
-	if (!SourceObject || !SourceObject->Implements<UCombatInterface>()) return 0;
+	if (!SourceObject || !SourceObject->Implements<UCombatInterface>()) return 1;
 
 	// 接口函数是 BlueprintNativeEvent，不能直接调用，必须用 Execute_ 转发到 _Implementation
 	return ICombatInterface::Execute_GetCharacterLevel(SourceObject);

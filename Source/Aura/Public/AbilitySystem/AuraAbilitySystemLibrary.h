@@ -89,7 +89,7 @@ struct FWeaponHitDetectionParams
  *
  * 覆盖四类查询：
  *  1. UI 层：取本地 0 号玩家的 Overlay / 属性菜单 WidgetController（Widget 的数据源）；
- *  2. 数据层：从 GameMode 上取职业配置表（仅服务器有效）；从 LevelUp DataTable 按 XP 算等级；
+ *  2. 数据层：从 GameMode 上取职业配置表（仅服务器有效）；从 LevelUp DataTable 按 XP 算等级、按等级查升级奖励；
  *  3. 战斗查询层：球形重叠查询半径内存活角色（只读，不应用任何 GE 与技能）；
  *  4. GameplayEffect 上下文读写（闪避 / 暴击 / 元素类型）。
  *
@@ -126,7 +126,21 @@ public:
 	 * 行名须为等级数字（"2"、"3"…）；表为空或 XP < 0 时返回 1。
 	 */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
-	static int32 FindLevelForXP(const UDataTable* LevelUpTable, int32 XP);
+	static int32 FindLevelByXP(const UDataTable* LevelUpTable, int32 XP);
+
+	/**
+	 * 查升级表中「到达 Level 这一级」那一行的属性点奖励。
+	 * 行名须为等级数字；1 级没有行，表为空或行缺失时返回 0。
+	 */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
+	static int32 GetAttributePointReward(const UDataTable* LevelUpTable, int32 Level);
+
+	/**
+	 * 查升级表中「到达 Level 这一级」那一行的技能点奖励。
+	 * 行名须为等级数字；1 级没有行，表为空或行缺失时返回 0。
+	 */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
+	static int32 GetSkillPointReward(const UDataTable* LevelUpTable, int32 Level);
 	
 	/** 获取是否闪避(应用效果上下文) */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|GameplayEffects")

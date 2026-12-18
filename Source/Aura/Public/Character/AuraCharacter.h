@@ -21,6 +21,10 @@
 #include "Interface/PlayerInterface.h"
 #include "AuraCharacter.generated.h"
 
+class ULevelUpMessageWidgetComponent;
+class UNiagaraComponent;
+class USoundBase;
+class UUserWidget;
 /**
  * 玩家可控角色。
  *
@@ -68,8 +72,24 @@ public:
 	
 	/** PlayerInterfaceBegin */
 	virtual void AddXP_Implementation(const int32 InXp) override;
+	virtual void AddAttributePoints_Implementation(const int32 InAttributePoints) override;
+	virtual void AddSkillPoints_Implementation(const int32 InSkillPoints) override;
+	virtual void AddPlayerLevel_Implementation(const int32 InLevel) override;
+	virtual int32 GetXP_Implementation() const override;
+	virtual int32 GetAttributePointsReward_Implementation(int32 Level) const override;
+	virtual int32 GetSkillPointsReward_Implementation(int32 Level) const override;
+	virtual int32 FindPlayerLevelByXP_Implementation(const int32 InXP) const override;
+	virtual void LevelUpEffect_Implementation() override;
 	/** PlayerInterfaceEnd */
 
+	/**
+	 * 在所有机器上本地生成头顶消息。控件组件不会复制，
+	 * 所以必须由服务器把等级带进可靠多播，各端各自挂到这具角色头顶。
+	 * 等级不能在多播里再读 PlayerState：PlayerLevel 在另一条复制通道上，
+	 * 客户端执行多播时往往还是默认值 1。
+	 */
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastLeveUp(int32 NewLevel);
 protected:
 	/**
 	 * 从 AAuraPlayerState 取得 ASC / AttributeSet，初始化 ActorInfo 并加载默认属性。
@@ -81,4 +101,17 @@ protected:
 
 	/** 防止 PossessedBy 和 OnRep_PlayerState 重复初始化 */
 	bool bActorInfoInitialized = false;
+	
+	UPROPERTY(VisibleAnywhere, meta = (DisplayName = "升级特效"))
+	TObjectPtr<UNiagaraComponent> LevelUpEffect;
+
+	/**
+	 * 与伤害飘字的 FloatingTextWidgetClass 相同：填组件蓝图时，Widget Class、动画和销毁都放在那个蓝图里。
+	 * 不填则直接生成 ULevelUpMessageWidgetComponent，并用下面的「升级消息」作为控件类。
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Character|LevelUp", meta = (DisplayName = "升级消息组件类"))
+	TSubclassOf<ULevelUpMessageWidgetComponent> LevelUpMessageClass;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Character|LevelUp", meta = (DisplayName = "升级音效"))
+	TObjectPtr<USoundBase> LeveUpSound;
 };

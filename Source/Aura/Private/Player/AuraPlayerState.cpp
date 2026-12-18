@@ -42,6 +42,8 @@ void AAuraPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, PlayerLevel, COND_None, REPNOTIFY_OnChanged);
 	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, XP, COND_None, REPNOTIFY_OnChanged);
+	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, AttributePoints, COND_None, REPNOTIFY_OnChanged);
+	DOREPLIFETIME_CONDITION_NOTIFY(AAuraPlayerState, SkillPoints, COND_None, REPNOTIFY_OnChanged);
 }
 
 void AAuraPlayerState::SetXP(const int32 InXP)
@@ -68,12 +70,46 @@ void AAuraPlayerState::AddPlayerLevel(const int32 InLevel)
 	OnPlayerLevelChanged.Broadcast(PlayerLevel);
 }
 
-void AAuraPlayerState::OnRep_PlayerLevel(const int32 OldPlayerLevel)
+void AAuraPlayerState::SetAttributePoints(const int32 InAttributePoints)
+{
+	AttributePoints = InAttributePoints;
+	OnAttributePointsChanged.Broadcast(AttributePoints);
+}
+
+void AAuraPlayerState::SetSkillPoints(const int32 InSkillPoints)
+{
+	SkillPoints = InSkillPoints;
+	OnSkillPointsChanged.Broadcast(SkillPoints);
+}
+
+void AAuraPlayerState::AddAttributePoints(const int32 InAttributePoints)
+{
+	AttributePoints += InAttributePoints;
+	OnAttributePointsChanged.Broadcast(AttributePoints);
+}
+
+void AAuraPlayerState::AddSkillPoints(const int32 InSkillPoints)
+{
+	SkillPoints += InSkillPoints;
+	OnSkillPointsChanged.Broadcast(SkillPoints);
+}
+
+void AAuraPlayerState::OnRep_PlayerLevel(const int32 OldPlayerLevel) const
 {
 	OnPlayerLevelChanged.Broadcast(PlayerLevel);
 }
 
-void AAuraPlayerState::OnRep_XP(const int32 OldXP)
+void AAuraPlayerState::OnRep_XP(const int32 OldXP) const
 {
 	OnXPChanged.Broadcast(XP);
+}
+
+void AAuraPlayerState::OnRep_AttributePoints(const int32 OldAttributePoints) const
+{
+	OnAttributePointsChanged.Broadcast(AttributePoints);
+}
+
+void AAuraPlayerState::OnRep_SkillPoints(const int32 OldSkillPoints) const
+{
+	OnSkillPointsChanged.Broadcast(SkillPoints);
 }

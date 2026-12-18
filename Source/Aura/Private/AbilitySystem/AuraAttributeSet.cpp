@@ -217,15 +217,11 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 		
 		// 只累计实际扣掉的生命值，不把过量伤害算作额外贡献。
 		const float AppliedDamage = FMath::Min(LocalIncomingDamage, GetHealth());
-		if (EffectProperties.TargetAvatarActor &&
-			EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>())
+		if (EffectProperties.TargetAvatarActor && EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>())
 		{
 			if (const APawn* SourcePawn = Cast<APawn>(EffectProperties.SourceAvatarActor))
 			{
-				IEnemyInterface::Execute_RecordDamageContribution(
-					EffectProperties.TargetAvatarActor,
-					SourcePawn->GetPlayerState(),
-					AppliedDamage);
+				IEnemyInterface::Execute_RecordDamageContribution(EffectProperties.TargetAvatarActor, SourcePawn->GetPlayerState(), AppliedDamage);
 			}
 		}
 
@@ -250,7 +246,26 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 	{
 		const float LocalIncomingXPReward = GetIncomingXPReward();
 		SetIncomingXPReward(0.f);
-		IPlayerInterface::Execute_AddXP(EffectProperties.SourceAvatarActor, LocalIncomingXPReward);
+		if (EffectProperties.SourceAvatarActor && EffectProperties.SourceAvatarActor->Implements<UPlayerInterface>() && EffectProperties.SourceAvatarActor->Implements<UCombatInterface>())
+		{
+			const int32 CurrentLevel = ICombatInterface::Execute_GetCharacterLevel(EffectProperties.SourceAvatarActor);
+			const int32 CurrentXP = IPlayerInterface::Execute_GetXP(EffectProperties.SourceAvatarActor);
+			
+			const int32 NewLevel = IPlayerInterface::Execute_FindPlayerLevelByXP(EffectProperties.SourceAvatarActor, CurrentXP + LocalIncomingXPReward);
+			if (const int32 NumLevelUps = NewLevel - CurrentLevel; NumLevelUps > 0)
+			{
+				IPlayerInterface::Execute_AddPlayerLevel(EffectProperties.SourceAvatarActor, NumLevelUps);
+				const int32 AttributePointsReward = IPlayerInterface::Execute_GetAttributePointsReward(EffectProperties.SourceAvatarActor, CurrentLevel);
+				const int32 SkillPointsReward = IPlayerInterface::Execute_GetSkillPointsReward(EffectProperties.SourceAvatarActor, CurrentLevel);
+				IPlayerInterface::Execute_AddAttributePoints(EffectProperties.SourceAvatarActor, AttributePointsReward);
+				IPlayerInterface::Execute_AddSkillPoints(EffectProperties.SourceAvatarActor, SkillPointsReward);
+				SetHealth(GetMaxHealth());
+				SetMana(GetMaxMana());
+				IPlayerInterface::Execute_LevelUpEffect(EffectProperties.SourceAvatarActor);
+			}
+			
+			IPlayerInterface::Execute_AddXP(EffectProperties.SourceAvatarActor, LocalIncomingXPReward);
+		}
 	}
 }
 
@@ -517,16 +532,13 @@ void UAuraAttributeSet::SetEffectProperties(const FGameplayEffectModCallbackData
 
 void UAuraAttributeSet::SendXPEvent(const FEffectProperties& EffectProperties)
 {
-	if (!EffectProperties.TargetAvatarActor ||
-		!EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>() ||
-		!EffectProperties.TargetCharacter)
+	if (!EffectProperties.TargetAvatarActor || !EffectProperties.TargetAvatarActor->Implements<UEnemyInterface>() || !EffectProperties.TargetCharacter)
 	{
 		return;
 	}
 
 	const int32 CharacterLevel = ICombatInterface::Execute_GetCharacterLevel(EffectProperties.TargetAvatarActor);
 	const ECharacterClass CharacterClass = ICombatInterface::Execute_GetCharacterClass(EffectProperties.TargetCharacter);
-	const int32 XPReward = UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(
-		EffectProperties.TargetAvatarActor, CharacterClass, CharacterLevel);
+	const int32 XPReward = UAuraAbilitySystemLibrary::GetXPRewardByCharacterClassAndLevel(EffectProperties.TargetAvatarActor, CharacterClass, CharacterLevel);
 	IEnemyInterface::Execute_RewardDamageContributors(EffectProperties.TargetAvatarActor, XPReward);
 }
