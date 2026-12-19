@@ -26,15 +26,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnPlayerStateChangedDelegae OnAttributePointsChanged;
 
+	/** 属性行按钮调用。必须公开：WBP_ValueRowButton 不是本类蓝图，protected 下节点会失效。 */
+	UFUNCTION(BlueprintCallable, Category = "Aura|UI|LevelUp")
+	void UpgradeAttribute(const FGameplayTag& AttributeTag);
+
 protected:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */
 	bool bCallbacksBound = false;
 
 	/** 根据标签查找并广播单个属性信息；数据表或标签缺失时安全跳过 */
 	void BroadcastAttributeInfo(const FGameplayTag& AttributeTag) const;
-	
-	UFUNCTION(BlueprintCallable, Category = "Aura|UI|LevelUp")
-	void UpgradeAttribute(const FGameplayTag& AttributeTag);
 
 	/**
 	 * 属性展示信息表（行类型 FAuraAttributeInfo）。
