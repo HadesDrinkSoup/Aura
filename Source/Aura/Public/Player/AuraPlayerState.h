@@ -61,18 +61,18 @@ protected:
 	UPROPERTY(VisibleAnywhere, meta = (DisplayName = "属性集"))
 	TObjectPtr<UAuraAttributeSet> AttributeSet;
 	
-	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_PlayerLevel)
+	UPROPERTY(ReplicatedUsing= OnRep_PlayerLevel)
 	int32 PlayerLevel = 1;
 
-	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_XP)
+	UPROPERTY(ReplicatedUsing= OnRep_XP)
 	int32 XP = 0;
 
 	/** 可自由分配的属性点，升级奖励累加在这里，跨死亡保留 */
-	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_AttributePoints, meta = (DisplayName = "属性点"))
+	UPROPERTY(ReplicatedUsing= OnRep_AttributePoints)
 	int32 AttributePoints = 0;
 
 	/** 可自由分配的技能点，升级奖励累加在这里，跨死亡保留 */
-	UPROPERTY(VisibleAnywhere, ReplicatedUsing= OnRep_SkillPoints, meta = (DisplayName = "技能点"))
+	UPROPERTY(ReplicatedUsing= OnRep_SkillPoints)
 	int32 SkillPoints = 0;
 	
 	UFUNCTION()

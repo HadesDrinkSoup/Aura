@@ -45,7 +45,7 @@ public:
 	FOnXPPercentChangedDelegate OnXPPercentChanged;
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
-	FOnLevelChangedDelegae OnLevelChanged;
+	FOnPlayerStateChangedDelegae OnPlayerLevelChanged;
 	
 protected:
 	

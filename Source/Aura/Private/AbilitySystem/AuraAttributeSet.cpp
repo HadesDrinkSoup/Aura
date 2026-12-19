@@ -255,8 +255,15 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 			if (const int32 NumLevelUps = NewLevel - CurrentLevel; NumLevelUps > 0)
 			{
 				IPlayerInterface::Execute_AddPlayerLevel(EffectProperties.SourceAvatarActor, NumLevelUps);
-				const int32 AttributePointsReward = IPlayerInterface::Execute_GetAttributePointsReward(EffectProperties.SourceAvatarActor, CurrentLevel);
-				const int32 SkillPointsReward = IPlayerInterface::Execute_GetSkillPointsReward(EffectProperties.SourceAvatarActor, CurrentLevel);
+				// 表行名是「到达的等级」。升 1→2 时 CurrentLevel 仍是 1，查 1 级会直接得到 0 点。
+				// 一次经验跨多级时，把每一级的奖励加总。
+				int32 AttributePointsReward = 0;
+				int32 SkillPointsReward = 0;
+				for (int32 Level = CurrentLevel + 1; Level <= NewLevel; ++Level)
+				{
+					AttributePointsReward += IPlayerInterface::Execute_GetAttributePointsReward(EffectProperties.SourceAvatarActor, Level);
+					SkillPointsReward += IPlayerInterface::Execute_GetSkillPointsReward(EffectProperties.SourceAvatarActor, Level);
+				}
 				IPlayerInterface::Execute_AddAttributePoints(EffectProperties.SourceAvatarActor, AttributePointsReward);
 				IPlayerInterface::Execute_AddSkillPoints(EffectProperties.SourceAvatarActor, SkillPointsReward);
 				SetHealth(GetMaxHealth());

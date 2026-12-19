@@ -20,8 +20,14 @@ public:
 	virtual void BroadCastInitialValues() override;
 	virtual void BindCallbacksToDependencies() override;
 	
-	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Attributes")
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnAttributeInfoChangedDelegate AttributeInfoChanged;
+		
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FOnPlayerStateChangedDelegae OnAttributePointsChanged;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FOnPlayerStateChangedDelegae OnSkillPointsChanged;
 
 protected:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */

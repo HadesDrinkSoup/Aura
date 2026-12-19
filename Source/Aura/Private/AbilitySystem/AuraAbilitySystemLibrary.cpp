@@ -160,6 +160,7 @@ int32 UAuraAbilitySystemLibrary::GetAttributePointReward(const UDataTable* Level
 	if (!Row)
 	{
 		UE_LOG(AuraLog, Warning, TEXT("升级表缺少等级 %d 的AttributePointReward行，奖励按 0 处理"), Level);
+		return 0;
 	}
 	return Row->AttributePointReward;
 }
@@ -171,6 +172,7 @@ int32 UAuraAbilitySystemLibrary::GetSkillPointReward(const UDataTable* LevelUpTa
 	if (!Row)
 	{
 		UE_LOG(AuraLog, Warning, TEXT("升级表缺少等级 %d GetSkillPointReward，奖励按 0 处理"), Level);
+		return 0;
 	}
 	return Row->SkillPointReward;
 }

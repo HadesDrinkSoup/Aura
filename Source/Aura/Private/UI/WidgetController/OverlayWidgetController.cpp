@@ -31,7 +31,7 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 	AuraPlayerState->OnPlayerLevelChanged.AddLambda(
 		[this](const int32 NewLevel)
 		{
-			OnLevelChanged.Broadcast(NewLevel);
+			OnPlayerLevelChanged.Broadcast(NewLevel);
 		});
 	
 	AuraAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(AuraAttributeSet->GetHealthAttribute())
