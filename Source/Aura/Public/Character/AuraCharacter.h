@@ -78,6 +78,7 @@ public:
 	virtual int32 GetXP_Implementation() const override;
 	virtual int32 GetAttributePointsReward_Implementation(int32 Level) const override;
 	virtual int32 GetSkillPointsReward_Implementation(int32 Level) const override;
+	virtual int32 GetAvailableAttributePoints_Implementation() const override;
 	virtual int32 FindPlayerLevelByXP_Implementation(const int32 InXP) const override;
 	virtual void LevelUpEffect_Implementation() override;
 	/** PlayerInterfaceEnd */

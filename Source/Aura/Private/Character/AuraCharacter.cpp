@@ -139,6 +139,13 @@ int32 AAuraCharacter::GetSkillPointsReward_Implementation(const int32 Level) con
 	return UAuraAbilitySystemLibrary::GetSkillPointReward(AuraPlayerState->LevelUpTable, Level);
 }
 
+int32 AAuraCharacter::GetAvailableAttributePoints_Implementation() const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	check(AuraPlayerState);
+	return AuraPlayerState->GetAttributePoints();
+}
+
 int32 AAuraCharacter::FindPlayerLevelByXP_Implementation(const int32 InXP) const
 {
 	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();

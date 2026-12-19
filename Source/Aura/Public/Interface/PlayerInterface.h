@@ -40,6 +40,9 @@ public:
 	int32 GetSkillPointsReward(const int32 Level) const;
 	
 	UFUNCTION(BlueprintNativeEvent)
+	int32 GetAvailableAttributePoints() const;
+	
+	UFUNCTION(BlueprintNativeEvent)
 	int32 FindPlayerLevelByXP(const int32 InXP) const;
 	
 	UFUNCTION(BlueprintNativeEvent)

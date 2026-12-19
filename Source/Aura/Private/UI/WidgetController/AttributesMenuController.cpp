@@ -16,7 +16,6 @@ void UAttributesMenuController::BroadCastInitialValues()
 	if (AuraPlayerState)
 	{
 		OnAttributePointsChanged.Broadcast(AuraPlayerState->GetAttributePoints());
-		OnSkillPointsChanged.Broadcast(AuraPlayerState->GetSkillPoints());
 	}
 
 	if (!AttributeInfoDataTable)
@@ -34,6 +33,12 @@ void UAttributesMenuController::BroadCastInitialValues()
 void UAttributesMenuController::BindCallbacksToDependencies()
 {
 	if (bCallbacksBound) return;
+	AuraPlayerState->OnAttributePointsChanged.AddLambda(
+	[this](const int32 NewAttributePoints)
+		{
+		OnAttributePointsChanged.Broadcast(NewAttributePoints);
+		});
+	
 	for (TPair<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>>& Pair : AuraAttributeSet->TagsToAttributesMap)
 	{
 		AuraAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddLambda(
@@ -42,17 +47,6 @@ void UAttributesMenuController::BindCallbacksToDependencies()
 				BroadcastAttributeInfo(AttributeTag);
 			});
 	}
-	AuraPlayerState->OnAttributePointsChanged.AddLambda(
-	[this](const int32 NewAttributePoints)
-		{
-		OnAttributePointsChanged.Broadcast(NewAttributePoints);
-		});
-	
-	AuraPlayerState->OnSkillPointsChanged.AddLambda(
-		[this](const int32 NewSkillPoints)
-		{
-			OnSkillPointsChanged.Broadcast(NewSkillPoints);
-		});
 	bCallbacksBound = true;
 }
 
@@ -79,4 +73,9 @@ void UAttributesMenuController::BroadcastAttributeInfo(const FGameplayTag& Attri
 
 	const float Value = (*AttributeDelegate)().GetNumericValue(AuraAttributeSet);
 	AttributeInfoChanged.Broadcast(FAuraAttributeUIInfo::FromRow(*Row, Value));
+}
+
+void UAttributesMenuController::UpgradeAttribute(const FGameplayTag& AttributeTag)
+{
+	AuraAbilitySystemComponent->UpgradeAttribute(AttributeTag);
 }

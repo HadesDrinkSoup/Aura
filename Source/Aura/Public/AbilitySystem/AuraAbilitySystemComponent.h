@@ -126,8 +126,13 @@ public:
 
 	void ForEachAbilities(const FForEachAbilitiesDelegate& Delegate);
 
-	static FGameplayTag GetAbilityTagForGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
-	static FGameplayTag GetAbilityInputTagForGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	static FGameplayTag GetAbilityTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	static FGameplayTag GetAbilityInputTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	
+	void UpgradeAttribute(const FGameplayTag& AttributeTag);
+	
+	UFUNCTION(Server, Reliable)
+	void ServerUpgradeAttribute(const FGameplayTag& AttributeTag);
 	
 	/**
 	 * GE 资产标签广播口：每次「GE 施加到本 ASC 自身」且到达拥有者客户端时触发一次。

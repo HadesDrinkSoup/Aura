@@ -91,8 +91,8 @@ void UOverlayWidgetController::OnInitializeStartupAbilities() const
 			UE_LOG(AuraLog, Error, TEXT("AbilitiesInfo为空请在 %s 中设置"), *GetNameSafe(this));
 			return;
 		}
-		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagForGameplaySpec(AbilitySpec));
-		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagForGameplaySpec(AbilitySpec);
+		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagByGameplaySpec(AbilitySpec));
+		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagByGameplaySpec(AbilitySpec);
 		AbilityInfo.Broadcast(Info);
 	});
 	AuraAbilitySystemComponent->ForEachAbilities(Delegate);
