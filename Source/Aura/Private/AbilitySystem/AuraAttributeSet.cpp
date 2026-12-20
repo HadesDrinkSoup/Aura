@@ -4,6 +4,7 @@
 
 #include "AuraGamepalyTags.h"
 #include "GameplayEffectExtension.h"
+#include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Aura/AuraLog.h"
 #include "GameFramework/Character.h"
@@ -115,40 +116,52 @@ void UAuraAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, 
 	}
 }
 
-/**
- * 属性改变后的回调：上限变化时把池属性重新钳制回新上限。
- *
- * 为什么必须有这一层：派生属性 GE 是 Infinite 型的，它对 MaxHealth/MaxMana 的修改由聚合器直接生效，
- * 这类 GE 永远不执行 PostGameplayEffectExecute（只有 Instant GE 才会），
- * 因此"上限被调低导致当前血量 > 上限"只能在这里修。
- * 仅当当前值高于新上限时才 SetHealth/SetMana 写回（例如 MaxHealth Debuff 压低上限）；
- * 上限回升时保持当前血/蓝不变，避免离开区域被误判为回满。
- *
- * ⚠ 只在属性权威端（服务器/单机）做这件事：
- * 客户端上 MaxHealth/MaxMana 是被复制驱动的，FActiveGameplayEffectsContainer::SetBaseAttributeValueFromReplication
- * 会先用"旧上限"重算一次并调用本函数（首包时旧上限为 0），若客户端也在这里 SetHealth，
- * 客户端血量会被写成 0 且 BaseValue 一并被改；服务器血量不变 ⇒ 不会再复制纠正 ⇒ 血条永久为空。
- * 客户端只需跟着复制值走，钳制由服务器做完后复制下来。
- */
+/** 属性改变后的回调：上限变化时把池属性重新钳制回新上限 */
 void UAuraAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, const float OldValue, const float NewValue)
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
-	if (!GetOwningAbilitySystemComponent() || !GetOwningAbilitySystemComponent()->IsOwnerActorAuthoritative())
+	UAbilitySystemComponent* OwningASC = GetOwningAbilitySystemComponent();
+	if (!OwningASC || !OwningASC->IsOwnerActorAuthoritative())
 	{
 		return;
 	}
 
-	// 派生属性 GE 是 Infinite：MaxHealth / MaxMana 由聚合器直接改写，
-	// 不会走 PostGameplayEffectExecute，因此在这里补齐 Health / Mana 的钳制。
-	// 只在当前值超过新上限时下调；上限回升（如离开毒气区移除 MaxHealth Debuff）时不得回满。
-	if (Attribute == GetMaxHealthAttribute() && GetHealth() > NewValue)
+	const UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(OwningASC);
+	const bool bAttributePointPoolFill = AuraASC && AuraASC->bFillHealthAndMana;
+	const float MaxIncrease = NewValue - OldValue;
+
+	if (Attribute == GetMaxHealthAttribute())
 	{
-		SetHealth(NewValue);
+		if (bFillHealth)
+		{
+			SetHealth(GetMaxHealth());
+			bFillHealth = false;
+		}
+		else if (bAttributePointPoolFill && MaxIncrease > 0.f && GetHealth() > 0.f)
+		{
+			SetHealth(GetHealth() + MaxIncrease);
+		}
+		else if (GetHealth() > NewValue)
+		{
+			SetHealth(NewValue);
+		}
 	}
-	if (Attribute == GetMaxManaAttribute() && GetMana() > NewValue)
+	if (Attribute == GetMaxManaAttribute())
 	{
-		SetMana(NewValue);
+		if (bFillMana)
+		{
+			SetMana(GetMaxMana());
+			bFillMana = false;
+		}
+		else if (bAttributePointPoolFill && MaxIncrease > 0.f)
+		{
+			SetMana(GetMana() + MaxIncrease);
+		}
+		else if (GetMana() > NewValue)
+		{
+			SetMana(NewValue);
+		}
 	}
 }
 
@@ -266,9 +279,9 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 				}
 				IPlayerInterface::Execute_AddAttributePoints(EffectProperties.SourceAvatarActor, AttributePointsReward);
 				IPlayerInterface::Execute_AddSkillPoints(EffectProperties.SourceAvatarActor, SkillPointsReward);
-				SetHealth(GetMaxHealth());
-				SetMana(GetMaxMana());
 				IPlayerInterface::Execute_LevelUpEffect(EffectProperties.SourceAvatarActor);
+				bFillHealth = true;
+				bFillMana = true;
 			}
 			
 			IPlayerInterface::Execute_AddXP(EffectProperties.SourceAvatarActor, LocalIncomingXPReward);

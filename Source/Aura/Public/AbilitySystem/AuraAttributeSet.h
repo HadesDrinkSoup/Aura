@@ -62,7 +62,7 @@ public:
 	/** 属性被修改「之前」的钳制点：GAS 在把新值提交给聚合器之前调用 */
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 
-	/** 属性改变后回调：MaxHealth / MaxMana 变化时重新钳制 Health / Mana（Infinite 派生 GE 走这条路径） */
+	/** 属性改变后回调：MaxHealth / MaxMana 变化时钳制、升级回满，或把加点带来的上限增量补进当前血/蓝 */
 	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 
 	/** GE 执行完毕后的收尾：在服务器调用（客户端的属性变化来自复制，不会走这里）*/
@@ -463,4 +463,8 @@ private:
 	static void SetEffectProperties(const FGameplayEffectModCallbackData& Data, FEffectProperties& EffectProperties);
 
 	static void SendXPEvent(const FEffectProperties& EffectProperties);
+
+	/** 升级回满标记：等 MaxHealth / MaxMana 随等级重算后，在 PostAttributeChange 里填满并清旗 */
+	bool bFillHealth = false;
+	bool bFillMana = false;
 };

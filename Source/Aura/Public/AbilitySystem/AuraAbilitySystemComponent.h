@@ -145,6 +145,13 @@ public:
 	
 	bool bStartupAbilitiesGiven = false;
 
+	/**
+	 * 加点事件进行中：ServerUpgradeAttribute 在发送属性事件前设为 true，返回后立即清掉。
+	 * 派生属性 GE 会在这次调用里同步重算 MaxHealth / MaxMana，
+	 * UAuraAttributeSet::PostAttributeChange 看到它为真时，把上限增量补进当前血/蓝。
+	 */
+	bool bFillHealthAndMana = false;
+
 protected:
 	/** 客户端收到技能 Spec 复制后通知 UI；服务器授予时本地已 Broadcast，客户端靠这条路径。 */
 	virtual void OnRep_ActivateAbilities() override;
