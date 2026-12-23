@@ -6,6 +6,7 @@
 #include "UObject/Object.h"
 #include "AuraWidgetController.generated.h"
 
+class UAbilityInfo;
 struct FAuraAbilityInfo;
 class UAuraAttributeSet;
 class UAuraAbilitySystemComponent;
@@ -84,6 +85,11 @@ public:
 	virtual void BroadCastInitialValues();
 	virtual void BindCallbacksToDependencies();
 	
+	void BroadCastAbilitiesInfo() const;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FAbilityInfoDelegate AbilityInfo;
+	
 protected:
 	/** 玩家控制器 */
 	UPROPERTY(BlueprintReadOnly, Category = "Aura|UI|WidgetController")
@@ -100,4 +106,7 @@ protected:
 	/** 属性集（包含 Health, Mana, MaxHealth, MaxMana 等） */
 	UPROPERTY(BlueprintReadOnly, Category = "Aura|UI|WidgetController")
 	TObjectPtr<UAuraAttributeSet> AuraAttributeSet;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|AbilityInfo")
+	TObjectPtr<UAbilityInfo> AbilitiesInfo;
 };

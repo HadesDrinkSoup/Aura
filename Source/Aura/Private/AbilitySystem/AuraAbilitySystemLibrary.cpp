@@ -40,6 +40,26 @@
 #include "UI/WidgetController/EnemyHealthBarWidgetController.h"
 #include "UI/WidgetController/AuraWidgetController.h"
 
+
+bool UAuraAbilitySystemLibrary::MakeWidgetControllerParams(const UObject* WorldContextObject, FWidgetControllerParams& OutWidgetControllerParams, AAuraHUD*& OutHUD)
+{
+	if (AAuraPlayerController* PC = Cast<AAuraPlayerController>(UGameplayStatics::GetPlayerController(WorldContextObject, 0)))
+	{
+		OutHUD = Cast<AAuraHUD>(PC->GetHUD());
+		// 玩家角色的 ASC/AS 挂在 PlayerState 上（跨死亡保留），Widget 要监听的就是这份数据
+		AAuraPlayerState* PS = PC->GetPlayerState<AAuraPlayerState>();
+		UAuraAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
+		UAuraAttributeSet* AS = PS->GetAttributeSet();
+		
+		OutWidgetControllerParams.AuraPlayerController = PC;
+		OutWidgetControllerParams.AuraPlayerState = PS;
+		OutWidgetControllerParams.AuraAbilitySystemComponent = ASC;
+		OutWidgetControllerParams.AuraAttributeSet = AS;
+		return true;
+	}
+	return false;
+}
+
 /**
  * 取本地 0 号玩家主 HUD 的 WidgetController（血球/蓝球/技能图标的数据源）。
  *
@@ -55,20 +75,11 @@
  */
 UOverlayWidgetController* UAuraAbilitySystemLibrary::GetOverlayWidgetController(const UObject* WorldContextObject)
 {
-	// 取本地 0 号 PC 并校验类型；不是 Aura 的 PC 说明 HUD 也不是 AuraHUD，直接走 nullptr
-	if (AAuraPlayerController* PC = Cast<AAuraPlayerController>(UGameplayStatics::GetPlayerController(WorldContextObject, 0)))
+	FWidgetControllerParams WidgetControllerParams;
+	AAuraHUD* HUD = nullptr; 
+	if (MakeWidgetControllerParams(WorldContextObject,WidgetControllerParams, HUD))
 	{
-		// HUD 由 PC 创建并持有，Controller 缓存也在 HUD 上，所以必须经过 HUD 这一层
-		if (AAuraHUD* HUD = Cast<AAuraHUD>(PC->GetHUD()))
-		{
-			// 玩家角色的 ASC/AS 挂在 PlayerState 上（跨死亡保留），Widget 要监听的就是这份数据
-			AAuraPlayerState* PS = PC->GetPlayerState<AAuraPlayerState>();
-			UAuraAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
-			UAuraAttributeSet* AS = PS->GetAttributeSet();
-			// Controller 需要 PC+PS 订阅 UI 事件、ASC+AS 绑定属性与 GE 回调，四者缺一不可
-			const FWidgetControllerParams WidgetControllerParams(PC, PS, ASC, AS);
-			return HUD->GetOverlayWidgetController(WidgetControllerParams);
-		}
+		return HUD->GetOverlayWidgetController(WidgetControllerParams);
 	}
 	// 取不到 PC/HUD：非本地玩家端、或还未完成 HUD 初始化
 	return nullptr;
@@ -85,23 +96,29 @@ UOverlayWidgetController* UAuraAbilitySystemLibrary::GetOverlayWidgetController(
 UAttributesMenuController* UAuraAbilitySystemLibrary::GetAttributesMenuController(const UObject* WorldContextObject)
 {
 	// 与 Overlay 版共用同一套「PC → HUD → PlayerState 的 ASC/AS」查找
-	if (AAuraPlayerController* PC = Cast<AAuraPlayerController>(UGameplayStatics::GetPlayerController(WorldContextObject, 0)))
+	FWidgetControllerParams WidgetControllerParams;
+	AAuraHUD* HUD = nullptr; 
+	if (MakeWidgetControllerParams(WorldContextObject,WidgetControllerParams, HUD))
 	{
-		if (AAuraHUD* HUD = Cast<AAuraHUD>(PC->GetHUD()))
-		{
-			AAuraPlayerState* PS = PC->GetPlayerState<AAuraPlayerState>();
-			UAuraAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
-			UAuraAttributeSet* AS = PS->GetAttributeSet();
-			const FWidgetControllerParams WidgetControllerParams(PC, PS, ASC, AS);
-			// InitOverlay 时已创建并 SetWidgetControllerParams 过，重复调用只是把参数再刷一遍
-			return HUD->GetAttributesMenuController(WidgetControllerParams);
-		}
+		return HUD->GetAttributesMenuController(WidgetControllerParams);
+	}
+	return nullptr;
+}
+
+UAbilitiesMenuController* UAuraAbilitySystemLibrary::GetAbilitiesMenuController(const UObject* WorldContextObject)
+{
+	FWidgetControllerParams WidgetControllerParams;
+	AAuraHUD* HUD = nullptr; 
+	if (MakeWidgetControllerParams(WorldContextObject, WidgetControllerParams, HUD))
+	{
+		// InitOverlay 时已创建并 SetWidgetControllerParams 过，重复调用只是把参数再刷一遍
+		return HUD->GetAbilitiesMenuController(WidgetControllerParams);
 	}
 	// 同 Overlay 版：非本地端或无 Aura HUD 时返回 nullptr
 	return nullptr;
 }
 
-UEnemyHealthBarWidgetController* UAuraAbilitySystemLibrary::GetElementHealthBarController(const UObject* WorldContextObject)
+UEnemyHealthBarWidgetController* UAuraAbilitySystemLibrary::GetEnemyHealthBarController(const UObject* WorldContextObject)
 {
 	if (const UAuraUserWidget* AuraWidget = Cast<UAuraUserWidget>(WorldContextObject))
 	{

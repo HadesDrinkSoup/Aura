@@ -39,17 +39,12 @@ public:
 	FMessageWidgetRowDelegate MessageWidgetRow;
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
-	FAbilityInfoDelegate AbilityInfo;
-	
-	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnXPPercentChangedDelegate OnXPPercentChanged;
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
 	FOnPlayerStateChangedDelegae OnPlayerLevelChanged;
 	
 protected:
-	
-	void OnInitializeStartupAbilities() const;
 	void OnXPChanged(int32 NewXP) const;
 	
 	template <typename  T>
@@ -57,9 +52,6 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|Message")
 	TObjectPtr<UDataTable> MessageWidgetDataTable;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|UI|AbilityInfo")
-	TObjectPtr<UAbilityInfo> AbilitiesInfo;
 	
 private:
 	/** 防止 BindCallbacksToDependencies 重复绑定 */

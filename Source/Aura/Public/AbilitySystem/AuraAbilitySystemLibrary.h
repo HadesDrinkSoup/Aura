@@ -8,6 +8,9 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "AuraAbilitySystemLibrary.generated.h"
 
+class AAuraHUD;
+struct FWidgetControllerParams;
+class UAbilitiesMenuController;
 enum class ECharacterClass : uint8;
 class UOverlayWidgetController;
 class UAttributesMenuController;
@@ -105,6 +108,10 @@ class AURA_API UAuraAbilitySystemLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()
 public:
+	/** 创建控件控制器参数 */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Widget", meta = (WorldContext = "WorldContextObject"))
+	static bool MakeWidgetControllerParams(const UObject* WorldContextObject, FWidgetControllerParams& OutWidgetControllerParams, AAuraHUD*& OutHUD);
+	
 	/** 获取叠加层WidgetController */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Widget", meta = (WorldContext = "WorldContextObject"))
 	static UOverlayWidgetController* GetOverlayWidgetController(const UObject* WorldContextObject);
@@ -112,10 +119,14 @@ public:
 	/** 获取属性菜单WidgetController */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
 	static UAttributesMenuController* GetAttributesMenuController(const UObject* WorldContextObject);
+	
+	/** 获取技能菜单WidgetController */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
+	static UAbilitiesMenuController* GetAbilitiesMenuController(const UObject* WorldContextObject);
 
 	/** 获取敌人血条WidgetController */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Widget", meta = (WorldContext = "WorldContextObject"))
-	static UEnemyHealthBarWidgetController* GetElementHealthBarController(const UObject* WorldContextObject);
+	static UEnemyHealthBarWidgetController* GetEnemyHealthBarController(const UObject* WorldContextObject);
 	
 	/** 取全局职业配置表（AAuraGameModeBase上配置的DA_CharacterClassInfo） */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
@@ -199,12 +210,5 @@ public:
 	 *        因此 IsValidBlockingHit() 对这几种形状恒为 false，判断「打没打中」请直接用返回值。
 	 */
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics")
-	static bool AttackHitDetection(
-		AActor* Attacker,
-		FName BeginSocket,
-		FName EndSocket,
-		TArray<AActor*>& OutHitActors,
-		FHitResult& OutHitResult,
-		const TArray<AActor*>& AlreadyHitActors,
-		const FWeaponHitDetectionParams& Params);
+	static bool AttackHitDetection(AActor* Attacker, FName BeginSocket, FName EndSocket, TArray<AActor*>& OutHitActors, FHitResult& OutHitResult, const TArray<AActor*>& AlreadyHitActors, const FWeaponHitDetectionParams& Params);
 };

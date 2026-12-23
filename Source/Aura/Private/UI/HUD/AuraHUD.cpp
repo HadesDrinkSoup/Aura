@@ -4,6 +4,7 @@
 #include "UI/Widget/AuraUserWidget.h"
 #include "UI/WidgetController/AttributesMenuController.h"
 #include "UI/WidgetController/OverlayWidgetController.h"
+#include "UI/WidgetController/AbilitiesMenuController.h"
 
 void AAuraHUD::InitOverlay(const FWidgetControllerParams& WidgetControllerParams)
 {
@@ -64,4 +65,12 @@ UAttributesMenuController* AAuraHUD::GetAttributesMenuController(const FWidgetCo
 	AttributesMenuController = NewObject<UAttributesMenuController>(this, AttributesMenuControllerClass);
 	AttributesMenuController->SetWidgetControllerParams(WidgetControllerParams);
 	return AttributesMenuController;
+}
+
+UAbilitiesMenuController* AAuraHUD::GetAbilitiesMenuController(const FWidgetControllerParams& WidgetControllerParams)
+{
+	if (AbilitiesMenuController) return AbilitiesMenuController;
+	AbilitiesMenuController = NewObject<UAbilitiesMenuController>(this, AbilitiesMenuControllerClass);
+	AbilitiesMenuController->SetWidgetControllerParams(WidgetControllerParams);
+	return AbilitiesMenuController;
 }

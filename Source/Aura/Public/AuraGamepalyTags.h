@@ -109,24 +109,16 @@ struct FAuraGameplayTags
 	FGameplayTag GameplayCue_MeleeImpact;
 	FGameplayTag GameplayCue_Damage;
 	
-	/**
-	 * InputTag 组：技能蓝图的输入标识，不是属性、也不参与 GE。
-	 *
-	 * 数据流：DA_InputConfig 里把输入 Action 映射到某个 InputTag →
-	 *        UAuraEnhancedInputComponent::BindAbilityActions 把该 tag 作为参数绑到
-	 *        PlayerController / AbilitySystemComponent 的 AbilityInputTagPressed/Held/Released →
-	 *        ASC 用 AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag) 找到要激活的技能
-	 *        （tag 是角色 AddCharacterAbilities 时从 UAuraGameplayAbility::AbilityInputTag 写进技能实例的）。
-	 *
-	 * 因此判断"哪个键触发哪个技能"只依赖 tag 名相等（HasTagExact 精确匹配，父级 tag 不会误命中），
-	 * 这里的命名和 GA 蓝图里配置的 InputTag 必须完全一致；C++ 代码中不引用这些成员。
-	 */
-	FGameplayTag InputTag_LMB; // 鼠标左键 — 普攻/主技能，GA_FireBall 与 GA_TestAbility 都用它
-	FGameplayTag InputTag_RMB; // 鼠标右键 — 次要技能槽（当前无技能资产占用）
-	FGameplayTag InputTag_1;   // 数字键 1 — 技能槽位 1（当前无技能资产占用）
-	FGameplayTag InputTag_2;   // 数字键 2 — 技能槽位 2（当前无技能资产占用）
-	FGameplayTag InputTag_3;   // 数字键 3 — 技能槽位 3（当前无技能资产占用）
-	FGameplayTag InputTag_4;   // 数字键 4 — 技能槽位 4（当前无技能资产占用）
+	/** InputTag：技能蓝图的输入标识，不是属性、也不参与 GE */
+	FGameplayTag InputTag_LMB;
+	FGameplayTag InputTag_RMB; 
+	FGameplayTag InputTag_1;
+	FGameplayTag InputTag_2;
+	FGameplayTag InputTag_3;
+	FGameplayTag InputTag_4;
+	FGameplayTag InputTag_Passive_1;
+	FGameplayTag InputTag_Passive_2;
+	
 	
 	/** 动画tag */
 	FGameplayTag Montage_Attack_1;

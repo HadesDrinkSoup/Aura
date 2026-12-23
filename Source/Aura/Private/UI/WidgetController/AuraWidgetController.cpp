@@ -2,6 +2,10 @@
 
 #include "UI/WidgetController/AuraWidgetController.h"
 
+#include "AbilitySystem/AuraAbilitySystemComponent.h"
+#include "AbilitySystem/Data/AbilityInfo.h"
+#include "Aura/AuraLog.h"
+
 void UAuraWidgetController::SetWidgetControllerParams(const FWidgetControllerParams& WidgetControllerParams)
 {
 	// 将 FWidgetControllerParams 中的四个核心 GAS 引用复制到成员变量
@@ -13,10 +17,26 @@ void UAuraWidgetController::SetWidgetControllerParams(const FWidgetControllerPar
 
 void UAuraWidgetController::BroadCastInitialValues()
 {
-	// 基类空实现：子类必须重写以广播各自的初始属性值
-	// 例如 OverlayWidgetController 重写此方法广播 Health 和 MaxHealth
 }
 
 void UAuraWidgetController::BindCallbacksToDependencies()
 {
+}
+
+void UAuraWidgetController::BroadCastAbilitiesInfo() const
+{
+	if (!AuraAbilitySystemComponent->bStartupAbilitiesGiven) return;
+	FForEachAbilitiesDelegate Delegate;
+	Delegate.BindLambda([this](const FGameplayAbilitySpec& AbilitySpec)
+	{
+		if (!AbilitiesInfo)
+		{
+			UE_LOG(AuraLog, Error, TEXT("AbilitiesInfo为空请在 %s 中设置"), *GetNameSafe(this));
+			return;
+		}
+		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagByGameplaySpec(AbilitySpec));
+		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagByGameplaySpec(AbilitySpec);
+		AbilityInfo.Broadcast(Info);
+	});
+	AuraAbilitySystemComponent->ForEachAbilities(Delegate);
 }

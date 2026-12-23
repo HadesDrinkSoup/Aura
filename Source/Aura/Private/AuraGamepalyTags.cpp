@@ -215,31 +215,31 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 	
 	
 	/** Input Tags — 输入到技能的映射键（不参与 GE，纯"哪个键对应哪个技能"的标识） */
-
-	// 左键：主技能键。GA_FireBall、GA_TestAbility 都用它触发，是当前唯一真正在用的输入槽
 	GameplayTags.InputTag_LMB = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.LMB"), FString(TEXT("鼠标左键输入标签")));
 	
-	// 右键：次要技能槽。DA_InputConfig 已映射键位，但当前没有 GA 资产占用该 tag（预留）
 	GameplayTags.InputTag_RMB = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.RMB"), FString(TEXT("鼠标右键键输入标签")));
 	
-	// 数字键 1：技能槽 1。键位已映射，当前无 GA 占用（预留）
 	GameplayTags.InputTag_1 = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.1"), FString(TEXT("数字1键输入标签")));
 	
-	// 数字键 2：技能槽 2。键位已映射，当前无 GA 占用（预留）
 	GameplayTags.InputTag_2 = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.2"), 
 		FString(TEXT("数字2键输入标签")));
 	
-	// 数字键 3：技能槽 3。键位已映射，当前无 GA 占用（预留）
 	GameplayTags.InputTag_3 = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.3"), FString(TEXT("数字3键输入标签")));
 	
-	// 数字键 4：技能槽 4。键位已映射，当前无 GA 占用（预留）
 	GameplayTags.InputTag_4 = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("InputTag.4"), FString(TEXT("数字4键输入标签")));
+	
+	GameplayTags.InputTag_Passive_1 = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("InputTag.Passive_1"), FString(TEXT("被动1标签")));
+	
+	GameplayTags.InputTag_Passive_2 = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("InputTag.Passive_2"), FString(TEXT("被动2标签")));
+	
 	
 	GameplayTags.Montage_Attack_1 = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("Montage.Attack.1"),FString(TEXT("用于攻击1的动画通知")));

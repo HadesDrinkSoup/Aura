@@ -70,32 +70,14 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 	
 	if (AuraAbilitySystemComponent->bStartupAbilitiesGiven)
 	{
-		OnInitializeStartupAbilities();
+		BroadCastAbilitiesInfo();
 	}
 	else
 	{
-		AuraAbilitySystemComponent->StartupAbilitiesGiven.AddUObject(this, &UOverlayWidgetController::OnInitializeStartupAbilities);
+		AuraAbilitySystemComponent->StartupAbilitiesGiven.AddUObject(this, &UOverlayWidgetController::BroadCastAbilitiesInfo);
 	}
 
 	bCallbacksBound = true;
-}
-
-void UOverlayWidgetController::OnInitializeStartupAbilities() const
-{
-	if (!AuraAbilitySystemComponent->bStartupAbilitiesGiven) return;
-	FForEachAbilitiesDelegate Delegate;
-	Delegate.BindLambda([this](const FGameplayAbilitySpec& AbilitySpec)
-	{
-		if (!AbilitiesInfo)
-		{
-			UE_LOG(AuraLog, Error, TEXT("AbilitiesInfo为空请在 %s 中设置"), *GetNameSafe(this));
-			return;
-		}
-		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagByGameplaySpec(AbilitySpec));
-		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagByGameplaySpec(AbilitySpec);
-		AbilityInfo.Broadcast(Info);
-	});
-	AuraAbilitySystemComponent->ForEachAbilities(Delegate);
 }
 
 void UOverlayWidgetController::OnXPChanged(const int32 NewXP) const
