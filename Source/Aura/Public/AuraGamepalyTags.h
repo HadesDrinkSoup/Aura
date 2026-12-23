@@ -102,6 +102,17 @@ struct FAuraGameplayTags
 	FGameplayTag Abilities_Summon;
 	FGameplayTag Abilities_Fire_FireBall;
 	
+	FGameplayTag Abilities_HitReact;
+	
+	FGameplayTag Abilities_Status_Locked;
+	FGameplayTag Abilities_Status_Eligible;
+	FGameplayTag Abilities_Status_UnLocked;
+	FGameplayTag Abilities_Status_Equipped;
+	
+	FGameplayTag Abilities_Type_Proactive;
+	FGameplayTag Abilities_Type_Passive;
+	FGameplayTag Abilities_Type_None;
+	
 	/** 冷却标签 */
 	FGameplayTag Cooldown_Fire_FireBall;
 	

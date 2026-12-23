@@ -36,15 +36,6 @@ void UAuraAbilitySystemComponent::InitAbilityActorInfo(AActor* InOwnerActor, AAc
 	OnGameplayEffectAppliedDelegateToSelf.AddUObject(this, &UAuraAbilitySystemComponent::ClientEffectApplied);
 }
 
-/**
- * 逐一授予技能：每个技能类构造一个等级为 1 的 Spec，把该类上配置的 AbilityInputTag 写进
- * Spec 的动态来源标签（DynamicSpecSourceTags），再 GiveAbility 交给基类管理。
- *
- * 为什么标签写在 Spec 而不是技能类上：Spec 是按角色授予的实例数据，同一个技能类在不同角色
- * 上可以绑不同键位；输入处理函数遍历 GetActivatableAbilities() 时也只拿得到 Spec。
- * CastChecked 意味着列表里混入非 UAuraGameplayAbility 的类会直接触发断言崩溃（不是静默跳过）。
- * 输入标签为空时添加空标签不会报警，但该技能将永远无法被输入匹配到。
- */
 void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)
 {
 	for (const TSubclassOf AbilityClass : Abilities)
@@ -56,24 +47,12 @@ void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TS
 		if (const UAuraGameplayAbility* AuraAbility = CastChecked<UAuraGameplayAbility>(AbilitySpec.Ability))
 		{
 			AbilitySpec.GetDynamicSpecSourceTags().AddTag(AuraAbility->AbilityInputTag);
+			AbilitySpec.GetDynamicSpecSourceTags().AddTag(FAuraGameplayTags::Get().Abilities_Status_Equipped);
 			GiveAbility(AbilitySpec);
 		}
 	}
 	bStartupAbilitiesGiven = true;
 	StartupAbilitiesGiven.Broadcast();
-}
-
-void UAuraAbilitySystemComponent::OnRep_ActivateAbilities()
-{
-	Super::OnRep_ActivateAbilities();
-
-	// GiveAbility 只在服务器执行；客户端靠 ActivatableAbilities 复制。此处补齐「启动技能已就绪」信号，
-	// 否则客户端 Overlay 绑到 StartupAbilitiesGiven 后永远等不到广播，技能图标不显示。
-	if (!bStartupAbilitiesGiven)
-	{
-		bStartupAbilitiesGiven = true;
-		StartupAbilitiesGiven.Broadcast();
-	}
 }
 
 void UAuraAbilitySystemComponent::AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities)
@@ -195,9 +174,24 @@ FGameplayTag UAuraAbilitySystemComponent::GetAbilityInputTagByGameplaySpec(const
 {
 	if (AbilitySpec.Ability)
 	{
-		for (FGameplayTag Tag : AbilitySpec.DynamicAbilityTags)
+		for (FGameplayTag Tag : AbilitySpec.GetDynamicSpecSourceTags())
 		{
 			if (Tag.MatchesTag(FGameplayTag::RequestGameplayTag(FName("InputTag"))))
+			{
+				return Tag;
+			}
+		}
+	}
+	return FGameplayTag();
+}
+
+FGameplayTag UAuraAbilitySystemComponent::GetAbilityStatusTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec)
+{
+	if (AbilitySpec.Ability)
+	{
+		for (FGameplayTag Tag : AbilitySpec.GetDynamicSpecSourceTags())
+		{
+			if (Tag.MatchesTag(FGameplayTag::RequestGameplayTag(FName("Abilities.Status"))))
 			{
 				return Tag;
 			}
@@ -249,6 +243,19 @@ void UAuraAbilitySystemComponent::ExecuteGameplayCueLocal_Implementation(const F
 	if (!GameplayCueManager) return;
 
 	GameplayCueManager->HandleGameplayCue(TargetActor, GameplayCueTag, EGameplayCueEvent::Executed, GameplayCueParameters);
+}
+
+void UAuraAbilitySystemComponent::OnRep_ActivateAbilities()
+{
+	Super::OnRep_ActivateAbilities();
+
+	// GiveAbility 只在服务器执行；客户端靠 ActivatableAbilities 复制。此处补齐「启动技能已就绪」信号，
+	// 否则客户端 Overlay 绑到 StartupAbilitiesGiven 后永远等不到广播，技能图标不显示。
+	if (!bStartupAbilitiesGiven)
+	{
+		bStartupAbilitiesGiven = true;
+		StartupAbilitiesGiven.Broadcast();
+	}
 }
 
 /**

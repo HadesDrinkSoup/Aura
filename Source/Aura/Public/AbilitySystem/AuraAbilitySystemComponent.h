@@ -60,19 +60,7 @@ public:
 	 * @param InAvatarActor  实际在世界中表现的角色（玩家侧是 Character，敌人侧同 Owner）
 	 */
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override;
-
-	/**
-	 * 授予技能并把「输入标签」写进每个 Spec 的动态标签。
-	 *
-	 * 一次性授予语义：GiveAbility 只是把 Spec 追加进可激活技能列表并同步给客户端，
-	 * 之后该技能一直存在，不需要每帧调用，也不应重复调用；这里没有去重，
-	 * 同一列表调用两次会让同一个技能拥有两份 Spec（例如玩家重生后再次经 PossessedBy 进入时）。
-	 * 只在服务器有实际效果（GiveAbility 在客户端是空实现），由 AAuraCharacterBase::AddCharacterAbilities 调起。
-	 *
-	 * 输入标签写到 DynamicSpecSourceTags 而不是能力类的成员变量上，是因为 Spec 是每个角色独立的数据，
-	 * 同一技能类在不同角色上可以绑定不同的键位。
-	 * @param Abilities 已合并去重的技能类列表（AAuraCharacterBase::GetCombinedStartupAbilities 的产物）
-	 */
+	
 	void AddCharacterProactiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
 	
 	void AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
@@ -128,6 +116,7 @@ public:
 
 	static FGameplayTag GetAbilityTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
 	static FGameplayTag GetAbilityInputTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	static FGameplayTag GetAbilityStatusTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
 	
 	void UpgradeAttribute(const FGameplayTag& AttributeTag);
 	

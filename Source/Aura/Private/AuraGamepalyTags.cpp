@@ -195,15 +195,42 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 		FName("Abilities.Attack.Ranged"), FString(TEXT("远程攻击")));
 	
 	GameplayTags.Abilities_Summon = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Abilities.Summon"),FString(TEXT("召唤")));
+		FName("Abilities.Summon"), FString(TEXT("召唤")));
 	
 	GameplayTags.Abilities_Fire_FireBall = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Abilities.Fire.FireBall"),FString(TEXT("火球")));
+		FName("Abilities.Fire.FireBall"), FString(TEXT("火球")));
+	
+	
+	GameplayTags.Abilities_HitReact = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.HitReact"), FString(TEXT("命中")));
+	
+	
+	GameplayTags.Abilities_Status_Locked = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Status.Locked"), FString(TEXT("锁定")));
+	
+	GameplayTags.Abilities_Status_Eligible = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Status.Eligible"), FString(TEXT("可解锁")));
+	
+	GameplayTags.Abilities_Status_UnLocked = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Status.UnLocked"), FString(TEXT("已解锁")));
+	
+	GameplayTags.Abilities_Status_Equipped = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Status.Equipped"), FString(TEXT("已装备")));
+	
+	
+	GameplayTags.Abilities_Type_Proactive = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Type.Proactive"), FString(TEXT("主动")));
+	
+	GameplayTags.Abilities_Type_Passive = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Type.Passive"), FString(TEXT("被动")));
+	
+	GameplayTags.Abilities_Type_None = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.Type.None"), FString(TEXT("")));
 	
 	
 	/** 冷却标签 */
 	GameplayTags.Cooldown_Fire_FireBall = UGameplayTagsManager::Get().AddNativeGameplayTag(
-		FName("Cooldown.Fire.FireBall"),FString(TEXT("火球术冷却")));
+		FName("Cooldown.Fire.FireBall"), FString(TEXT("火球术冷却")));
 	
 	
 	/** GameplayCue标签 */
