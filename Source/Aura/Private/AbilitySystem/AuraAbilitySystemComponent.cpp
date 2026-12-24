@@ -17,9 +17,6 @@
 #include "AbilitySystem/Abilities/AuraGameplayAbility.h"
 #include "Aura/AuraLog.h"
 #include "Interface/CombatInterface.h"
-#include "Engine/World.h"
-#include "GameFramework/Pawn.h"
-#include "GameFramework/PlayerController.h"
 #include "Interface/PlayerInterface.h"
 
 
@@ -46,7 +43,9 @@ void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TS
 		FGameplayAbilitySpec AbilitySpec(AbilityClass, 1);
 		if (const UAuraGameplayAbility* AuraAbility = CastChecked<UAuraGameplayAbility>(AbilitySpec.Ability))
 		{
+			//添加输入标签
 			AbilitySpec.GetDynamicSpecSourceTags().AddTag(AuraAbility->AbilityInputTag);
+			//添加能力状态标签
 			AbilitySpec.GetDynamicSpecSourceTags().AddTag(FAuraGameplayTags::Get().Abilities_Status_Equipped);
 			GiveAbility(AbilitySpec);
 		}

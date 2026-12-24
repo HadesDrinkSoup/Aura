@@ -73,14 +73,8 @@ public:
 	/** 设置 GAS 所需的四个核心对象引用 */
 	UFUNCTION(BlueprintCallable)
 	void SetWidgetControllerParams(const FWidgetControllerParams& WidgetControllerParams);
-
-	/**
-	 * 广播初始属性值
-	 *
-	 * 在 InitOverlay 流程中，Widget 创建并绑定 Controller 后立即调用，
-	 * 确保 Widget 首次显示时就展示正确的数据（而非默认值 0）。
-	 * 子类必须重写以广播各自的初始属性。
-	 */
+	
+	
 	UFUNCTION(BlueprintCallable)
 	virtual void BroadCastInitialValues();
 	virtual void BindCallbacksToDependencies();
