@@ -12,9 +12,12 @@
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AuraGamepalyTags.h"
+#include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemGlobals.h"
 #include "GameplayCueManager.h"
 #include "AbilitySystem/Abilities/AuraGameplayAbility.h"
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "AbilitySystem/Data/AbilityInfo.h"
 #include "Aura/AuraLog.h"
 #include "Interface/CombatInterface.h"
 #include "Interface/PlayerInterface.h"
@@ -61,6 +64,119 @@ void UAuraAbilitySystemComponent::AddCharacterPassiveAbilities(const TArray<TSub
 		FGameplayAbilitySpec AbilitySpec(AbilityClass, 1);
 		GiveAbilityAndActivateOnce(AbilitySpec);
 	}
+}
+
+void UAuraAbilitySystemComponent::UpdateAbilityStatuses()
+{
+	if (!IsOwnerActorAuthoritative()) return;
+
+	const UAbilityInfo* AbilityInfo = UAuraAbilitySystemLibrary::GetAbilityInfo(this);
+	if (!AbilityInfo) return;
+
+	for (const FAuraAbilityInfo& Info : AbilityInfo->AbilitiesInformation)
+	{
+		if (!Info.AbilityTag.IsValid() || !Info.Ability) continue;
+		if (!MeetsUnlockRequirements(Info.AbilityUnlockRequirements)) continue;
+
+		if (GetAbilitySpecByAbilityTag(Info.AbilityTag) == nullptr)
+		{
+			FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(Info.Ability, 1);
+			AbilitySpec.GetDynamicSpecSourceTags().AddTag(FAuraGameplayTags::Get().Abilities_Status_Eligible);
+			GiveAbility(AbilitySpec);
+			MarkAbilitySpecDirty(AbilitySpec);
+			ClientUpdateAbilityStatus(Info.AbilityTag, FAuraGameplayTags::Get().Abilities_Status_Eligible);
+		}
+	}
+}
+
+void UAuraAbilitySystemComponent::ClientUpdateAbilityStatus_Implementation(const FGameplayTag& AbilityTag, const FGameplayTag& StatusTag)
+{
+	AbilityStatusChanged.Broadcast(AbilityTag, StatusTag);
+}
+
+bool UAuraAbilitySystemComponent::MeetsUnlockRequirements(const FAbilityUnlockRequirements& Requirements)
+{
+	//前置：Avatar 必须有效，否则后续接口调用无从谈起
+	const AActor* Avatar = GetAvatarActor();
+	if (!Avatar) return false;
+
+	//1. 角色等级门槛
+	int32 Level = 0;
+	if (Avatar->Implements<UCombatInterface>())
+	{
+		Level = ICombatInterface::Execute_GetCharacterLevel(Avatar);
+	}
+	if (Level < Requirements.PlayerLevel) return false;
+
+	//2.前置技能（AND：全部已学会才解锁）
+	//Locked/Eligible视为未学会
+	//Equipped视为已学会
+	const FAuraGameplayTags& Tags = FAuraGameplayTags::Get();
+	for (const FGameplayTag& AbilityTag : Requirements.AbilityTags)
+	{
+		// 无效标签跳过
+		if (!AbilityTag.IsValid()) continue;
+
+		// 找不到 spec -> 前置技能尚未授予，直接判失败
+		const FGameplayAbilitySpec* Spec = GetAbilitySpecByAbilityTag(AbilityTag);
+		if (!Spec) return false;
+
+		// 有 spec 时看状态标签：Locked / Eligible 都算「还没学会」
+		const FGameplayTag Status = GetAbilityStatusTagByGameplaySpec(*Spec);
+		if (Status.IsValid() && (Status.MatchesTagExact(Tags.Abilities_Status_Locked) || Status.MatchesTagExact(Tags.Abilities_Status_Eligible)))
+		{
+			return false;
+		}
+	}
+
+	//3.必须拥有的标签（AND：全部拥有才解锁）
+	//OwnedTags 来自 ASC 当前持有的 GameplayTag（通过 GE / GiveAbility 授予的状态标签），
+	//常用于「先学了某被动才解锁本技能」这类状态门控。
+	FGameplayTagContainer OwnedTags;
+	GetOwnedGameplayTags(OwnedTags);
+	for (const FGameplayTag& Tag : Requirements.OwnedTags)
+	{
+		// 无效标签跳过
+		if (Tag.IsValid() && !OwnedTags.HasTagExact(Tag))
+		{
+			return false;
+		}
+	}
+
+	//4.多选一的标签（OR：至少拥有一个才解锁）
+	//AnyOfOwnedTags 为空表示「无此要求」，直接跳过整段。
+	if (!Requirements.AnyOfOwnedTags.IsEmpty())
+	{
+		bool bHasAny = false;
+		for (const FGameplayTag& Tag : Requirements.AnyOfOwnedTags)
+		{
+			if (Tag.IsValid() && OwnedTags.HasTagExact(Tag))
+			{
+				bHasAny = true;
+				break; // 命中一个即可，提前结束
+			}
+		}
+		// 一个都没命中 -> 判失败
+		if (!bHasAny) return false;
+	}
+
+	//5.属性门槛（AND：全部满足才解锁）
+	//每个 FAttributeRequirement携带Attribute+比较 +阈值，
+	//由 CompareAttributeValue 统一做近似比较（相等用 epsilon）。
+	for (const FAttributeRequirement& AttributeRequirement : Requirements.Attributes)
+	{
+		// 无效属性跳过：编辑器里未选属性时不视为失败
+		if (!AttributeRequirement.Attribute.IsValid()) continue;
+
+		const float Current = GetNumericAttribute(AttributeRequirement.Attribute);
+		if (!AttributeRequirement.CompareAttributeValue(Current))
+		{
+			return false;
+		}
+	}
+
+	// 所有门槛都通过
+	return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -199,6 +315,23 @@ FGameplayTag UAuraAbilitySystemComponent::GetAbilityStatusTagByGameplaySpec(cons
 	return FGameplayTag();
 }
 
+FGameplayAbilitySpec* UAuraAbilitySystemComponent::GetAbilitySpecByAbilityTag(const FGameplayTag AbilityTag)
+{
+	FScopedAbilityListLock AbilityListLock(*this);
+	for (FGameplayAbilitySpec& AbilitySpec : GetActivatableAbilities())
+	{
+		if (!AbilitySpec.Ability) continue;
+		for (FGameplayTag Tag : AbilitySpec.Ability.Get()->AbilityTags)
+		{
+			if (Tag.MatchesTag(AbilityTag))
+			{
+				return &AbilitySpec;
+			}
+		}
+	}
+	return nullptr;
+}
+
 void UAuraAbilitySystemComponent::UpgradeAttribute(const FGameplayTag& AttributeTag)
 {
 	if (GetAvatarActor()->Implements<UPlayerInterface>())
@@ -218,6 +351,8 @@ void UAuraAbilitySystemComponent::ServerUpgradeAttribute_Implementation(const FG
 	Payload.EventMagnitude = 1;
 	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(GetAvatarActor(), AttributeTag, Payload);
 	bFillHealthAndMana = false;
+	// 属性门槛可能刚被跨过，升级事件返回后再刷一次技能状态。
+	UpdateAbilityStatuses();
 	if (GetAvatarActor()->Implements<UPlayerInterface>())
 	{
 		IPlayerInterface::Execute_AddAttributePoints(GetAvatarActor(), -1);

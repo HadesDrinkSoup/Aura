@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "AuraAbilitySystemComponent.generated.h"
 
+struct FAbilityUnlockRequirements;
 class UAuraAbilitySystemComponent;
 class UAuraGameplayAbility;
 class AActor;
@@ -20,6 +21,7 @@ class AActor;
 DECLARE_MULTICAST_DELEGATE_OneParam(FEffectAssetTagsDelegate, const FGameplayTagContainer&)
 DECLARE_MULTICAST_DELEGATE(FStartupAbilitiesGivenDelegate)
 DECLARE_DELEGATE_OneParam(FForEachAbilitiesDelegate, const FGameplayAbilitySpec&)
+DECLARE_MULTICAST_DELEGATE_TwoParams(FAbilityStatusChangedDelegate, const FGameplayTag& /*AbilityTag*/, const FGameplayTag& /*StatusTag*/)
 
 /**
  * Aura 的技能系统组件（ASC）——GAS 在每个「有角色」的实体上的运行时中枢：
@@ -46,24 +48,20 @@ class AURA_API UAuraAbilitySystemComponent : public UAbilitySystemComponent
 {
 	GENERATED_BODY()
 public:
-	/**
-	 * 绑定 Owner/Avatar 并挂接 GE 施加回调。
-	 *
-	 * 调用时机（两处，都晚于 ASC 创建、早于初始属性 GE 的施加）：
-	 *  - 玩家：AAuraCharacter::InitActorInfo → 服务器 PossessedBy、客户端 OnRep_PlayerState；
-	 *  - 敌人：AAuraEnemy::InitActorInfo → BeginPlay。
-	 *
-	 * 注意：这里用 AddUObject 追加绑定而未先 Remove，重复调用会累积多份绑定；
-	 * 一旦走到第二次，ClientEffectApplied 就会被调用多次，UI 消息可能重复广播。
-	 * 目前靠 AAuraCharacter 的 bActorInfoInitialized 单次保护规避，敌人侧则依赖 BeginPlay 只执行一次。
-	 * @param InOwnerActor   ASC 的逻辑拥有者（玩家侧是 PlayerState，敌人侧是 Character 自身）
-	 * @param InAvatarActor  实际在世界中表现的角色（玩家侧是 Character，敌人侧同 Owner）
-	 */
 	virtual void InitAbilityActorInfo(AActor* InOwnerActor, AActor* InAvatarActor) override;
 	
 	void AddCharacterProactiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
 	
 	void AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
+	
+	/**
+	 * 按 DA_AbilitiesInformation 里每条技能自己的解锁条件，刷新技能状态。
+	 * 只在服务器执行。条件满足且角色还没有这条技能时，授予等级 1 的 Spec，状态为 Eligible；
+	 * 已有 Spec 但状态仍是 Locked 时，改成 Eligible。已解锁 / 已装备的技能不会被降回去。
+	 * 前置技能要已经学会（Unlocked 或 Equipped，没有状态标签的启动技能也算）才算满足。
+	 * 拥有者客户端通过 ClientUpdateAbilityStatus 收到 AbilityStatusChanged。
+	 */
+	void UpdateAbilityStatuses();
 
 	/**
 	 * 输入「按下」（Enhanced Input 的 Started）。
@@ -117,6 +115,7 @@ public:
 	static FGameplayTag GetAbilityTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
 	static FGameplayTag GetAbilityInputTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
 	static FGameplayTag GetAbilityStatusTagByGameplaySpec(const FGameplayAbilitySpec& AbilitySpec);
+	FGameplayAbilitySpec* GetAbilitySpecByAbilityTag(const FGameplayTag AbilityTag);
 	
 	void UpgradeAttribute(const FGameplayTag& AttributeTag);
 	
@@ -131,6 +130,8 @@ public:
 	FEffectAssetTagsDelegate EffectAssetTags;
 	
 	FStartupAbilitiesGivenDelegate StartupAbilitiesGiven;
+	
+	FAbilityStatusChangedDelegate AbilityStatusChanged;
 	
 	bool bStartupAbilitiesGiven = false;
 
@@ -159,4 +160,10 @@ protected:
 	 */
 	UFUNCTION(Client, Reliable)
 	void ClientEffectApplied(UAbilitySystemComponent* AbilitySystemComponent, const FGameplayEffectSpec& EffectSpec, FActiveGameplayEffectHandle ActiveEffectHandle) const;
+	
+	UFUNCTION(Client, Reliable)
+	void ClientUpdateAbilityStatus(const FGameplayTag& AbilityTag, const FGameplayTag& StatusTag);
+
+	/** 当前 Avatar 是否满足这一条技能的解锁条件。等级、前置技能、拥有标签、属性都要过。 */
+	bool MeetsUnlockRequirements(const FAbilityUnlockRequirements& Requirements);
 };

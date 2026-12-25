@@ -4,6 +4,20 @@
 
 #include "Aura/AuraLog.h"
 
+bool FAttributeRequirement::CompareAttributeValue(const float Current) const
+{
+	switch (Comparison)
+	{
+	case EAttributeCompare::GreaterOrEqual: return Current >= Value;
+	case EAttributeCompare::Greater:        return Current > Value;
+	case EAttributeCompare::LessOrEqual:    return Current <= Value;
+	case EAttributeCompare::Less:           return Current < Value;
+	case EAttributeCompare::Equal:          return FMath::IsNearlyEqual(Current, Value);
+	case EAttributeCompare::NotEqual:       return !FMath::IsNearlyEqual(Current, Value);
+	default:                                return false;
+	}
+}
+
 FAuraAbilityInfo UAbilityInfo::FindAbilityInfoByAbilityTag(const FGameplayTag AbilityTag, const bool bLogNotFound) const
 {
 	for (FAuraAbilityInfo AbilityInfo : AbilitiesInformation)

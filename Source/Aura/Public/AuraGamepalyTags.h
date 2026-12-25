@@ -8,31 +8,12 @@
  * 单例全局访问
  * Aura GameplayTags 集中管理结构体
  * 用于统一注册和访问项目所有 GameplayTag，避免硬编码字符串
- *
- * 使用方式（全项目唯一的正确姿势）：
- *   1. 任意时刻只读访问：`const FAuraGameplayTags Tags = FAuraGameplayTags::Get();`（拿副本，避免外部改到单例）；
- *   2. 注册只发生一次：由 UAuraAssetManager::StartInitialLoading 调用 InitializeNativeGameplayTags()，
- *      而非某个 Actor 的构造/BeginPlay——AssetManager 早于所有游戏对象，能保证 tag 在使用前已注册；
- *   3. 不要用 RequestGameplayTag(FName("...")) 动态查，tag 没注册时会 assert；需要按名字反查请用 Get() 里的成员。
- *
- * 命名空间层级（tag 名 "A.B.C" 的点分结构，父级可被整体匹配，例如 Attributes.Derived 能匹配全部派生属性）：
- *   Attributes.Pool.*      —— 会被 GE 直接 Add/Set 的"当前值"属性
- *   Attributes.Primary.*   —— 玩家的基础属性点分配结果
- *   Attributes.Derived.*   —— 由 MMC 计算、再通过 GE 回写给角色的派生属性
- *   InputTag.*             —— 输入到技能的映射键，不是给 GE 用的
- *   Event.Events.*        —— 动画通知（AnimNotify）在动画关键帧上发出的 GameplayEvent 名
- *
  * 注意：本结构体刻意不是 USTRUCT、不标 UPROPERTY——tag 是纯 C++ 单例数据，
  * 不参与 GC/反射/序列化；需要暴露给蓝图时请用单独的 UPROPERTY 变量拷贝出去。
  */
 struct FAuraGameplayTags
 {
-	/**
-	 * 取全局唯一实例（实际的实例是本结构体的静态成员 GameplayTags，进程启动即零初始化，
-	 * 全部字段在 AssetManager 的 StartInitialLoading 阶段被填上真实 tag）。
-	 * 返回 const 引用：调用方应复制一份到局部变量再用，不要持有引用跨帧（单例生命周期虽长，但避免误写）。
-	 * 调用点：UAuraAttributeSet 构造函数用它构建「tag → 属性 Getter」映射表。
-	 */
+	/** 取全局唯一实例（实际的实例是本结构体的静态成员 GameplayTags，进程启动即零初始化 */
 	static const FAuraGameplayTags& Get() {return GameplayTags;}
 
 	/**
@@ -97,10 +78,11 @@ struct FAuraGameplayTags
 	FGameplayTag Effects_Death;			//角色死亡
 	
 	/** 能力标签,常用于AI行为树通过标签激活能力 */
-	FGameplayTag Abilities_Attack_Melee;
-	FGameplayTag Abilities_Attack_Ranged;
-	FGameplayTag Abilities_Summon;
+	FGameplayTag Abilities_Attack_Melee;	 //近战攻击
+	FGameplayTag Abilities_Attack_Ranged;	 //远程攻击
+	FGameplayTag Abilities_Summon;			 //召唤能力
 	FGameplayTag Abilities_Fire_FireBall;
+	FGameplayTag Abilities_Lightning_Electrocute;
 	
 	FGameplayTag Abilities_HitReact;
 	

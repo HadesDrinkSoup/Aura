@@ -13,10 +13,16 @@ const UCharacterClassInfo* AAuraGameModeBase::GetCharacterClassInfo() const
 {
 	if (!CharacterClassInfo)
 	{
-		UE_LOG(AuraLog, Warning,
-			TEXT("[Aura] AAuraGameModeBase::CharacterClassInfo 未配置。")
-			TEXT("请在 BP_AuraGameMode 的 Character Class Defaults 里指向 DA_CharacterClassInfo，")
-			TEXT("否则所有角色都不会获得默认属性与技能。"));
+		UE_LOG(AuraLog, Error, TEXT("[Aura] AAuraGameModeBase::CharacterClassInfo 未配置。"));
 	}
 	return CharacterClassInfo;
+}
+
+const UAbilityInfo* AAuraGameModeBase::GetAbilityInfo() const
+{
+	if (!AbilityInfo)
+	{
+		UE_LOG(AuraLog, Error, TEXT("[Aura] AAuraGameModeBase::AbilityInfo 未配置。"));
+	}
+	return AbilityInfo;
 }

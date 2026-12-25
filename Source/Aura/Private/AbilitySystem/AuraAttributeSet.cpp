@@ -280,6 +280,10 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 				IPlayerInterface::Execute_AddAttributePoints(EffectProperties.SourceAvatarActor, AttributePointsReward);
 				IPlayerInterface::Execute_AddSkillPoints(EffectProperties.SourceAvatarActor, SkillPointsReward);
 				IPlayerInterface::Execute_LevelUpEffect(EffectProperties.SourceAvatarActor);
+				if (UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(GetOwningAbilitySystemComponent()))
+				{
+					AuraASC->UpdateAbilityStatuses();
+				}
 				bFillHealth = true;
 				bFillMana = true;
 			}

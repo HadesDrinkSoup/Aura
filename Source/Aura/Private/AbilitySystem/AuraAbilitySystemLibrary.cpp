@@ -127,17 +127,17 @@ UEnemyHealthBarWidgetController* UAuraAbilitySystemLibrary::GetEnemyHealthBarCon
 	return nullptr;
 }
 
-/**
- * 返回职业配置表。
- * 供角色初始化（属性 GE / 默认技能）时调用。
- * WorldContextObject 用来定位当前世界的 GameMode：配置挂在 GameMode 的 BP 默认值上。
- * 失败（GameMode 为空 / 未配置）时返回 nullptr：前者发生在客户端，后者的 Warning 在 GameMode 里打。
- */
 const UCharacterClassInfo* UAuraAbilitySystemLibrary::GetCharacterClassInfo(const UObject* WorldContextObject)
 {
 	// 客户端没有 GameMode，GetGameMode 会返回 nullptr，这里必须判空
 	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
 	return AuraGameMode ? AuraGameMode->GetCharacterClassInfo() : nullptr;
+}
+
+const UAbilityInfo* UAuraAbilitySystemLibrary::GetAbilityInfo(const UObject* WorldContextObject)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetAbilityInfo() : nullptr;
 }
 
 /**
