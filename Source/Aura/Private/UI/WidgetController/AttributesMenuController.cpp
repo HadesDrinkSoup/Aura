@@ -33,19 +33,17 @@ void UAttributesMenuController::BroadCastInitialValues()
 void UAttributesMenuController::BindCallbacksToDependencies()
 {
 	if (bCallbacksBound) return;
-	AuraPlayerState->OnAttributePointsChanged.AddLambda(
-	[this](const int32 NewAttributePoints)
-		{
+	AuraPlayerState->OnAttributePointsChanged.AddLambda([this](const int32 NewAttributePoints)
+	{
 		OnAttributePointsChanged.Broadcast(NewAttributePoints);
-		});
+	});
 	
 	for (TPair<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>>& Pair : AuraAttributeSet->TagsToAttributesMap)
 	{
-		AuraAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddLambda(
-			[this, AttributeTag = Pair.Key](const FOnAttributeChangeData&)
-			{
-				BroadcastAttributeInfo(AttributeTag);
-			});
+		AuraAbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddLambda([this, AttributeTag = Pair.Key](const FOnAttributeChangeData&)
+		{
+			BroadcastAttributeInfo(AttributeTag);
+		});
 	}
 	bCallbacksBound = true;
 }

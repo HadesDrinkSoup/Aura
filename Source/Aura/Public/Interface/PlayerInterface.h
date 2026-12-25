@@ -25,7 +25,7 @@ public:
 	void AddAttributePoints(const int32 InAttributePoints);
 	
 	UFUNCTION(BlueprintNativeEvent)
-	void AddSkillPoints(const int32 InSkillPoints);
+	void AddAbilityPoints(const int32 InAbilityPoints);
 	
 	UFUNCTION(BlueprintNativeEvent)
 	void AddPlayerLevel(const int32 InLevel);
@@ -37,7 +37,7 @@ public:
 	int32 GetAttributePointsReward(const int32 Level) const;
 	
 	UFUNCTION(BlueprintNativeEvent)
-	int32 GetSkillPointsReward(const int32 Level) const;
+	int32 GetAbilityPointsReward(const int32 Level) const;
 	
 	UFUNCTION(BlueprintNativeEvent)
 	int32 GetAvailableAttributePoints() const;

@@ -13,6 +13,9 @@ class AURA_API UAbilitiesMenuController : public UAuraWidgetController
 public:
 	virtual void BroadCastInitialValues() override;
 	virtual void BindCallbacksToDependencies() override;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
+	FOnPlayerStateChangedDelegae OnAbilityPointsChanged;
 
 private:
 	/** 防止菜单反复打开时把 AbilityStatusChanged 绑多次 */

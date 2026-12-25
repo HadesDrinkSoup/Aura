@@ -96,11 +96,11 @@ void AAuraCharacter::AddAttributePoints_Implementation(const int32 InAttributePo
 	AuraPlayerState->AddAttributePoints(InAttributePoints);
 }
 
-void AAuraCharacter::AddSkillPoints_Implementation(const int32 InSkillPoints)
+void AAuraCharacter::AddAbilityPoints_Implementation(const int32 InAbilityPoints)
 {
 	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
 	check(AuraPlayerState);
-	AuraPlayerState->AddSkillPoints(InSkillPoints);
+	AuraPlayerState->AddAbilityPoints(InAbilityPoints);
 }
 
 void AAuraCharacter::AddPlayerLevel_Implementation(const int32 InLevel)
@@ -126,7 +126,7 @@ int32 AAuraCharacter::GetAttributePointsReward_Implementation(const int32 Level)
 	return UAuraAbilitySystemLibrary::GetAttributePointReward(AuraPlayerState->LevelUpTable, Level);
 }
 
-int32 AAuraCharacter::GetSkillPointsReward_Implementation(const int32 Level) const
+int32 AAuraCharacter::GetAbilityPointsReward_Implementation(const int32 Level) const
 {
 	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
 	check(AuraPlayerState);

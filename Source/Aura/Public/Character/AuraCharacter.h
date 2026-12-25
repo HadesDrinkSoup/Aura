@@ -59,11 +59,11 @@ public:
 	/** PlayerInterfaceBegin */
 	virtual void AddXP_Implementation(const int32 InXp) override;
 	virtual void AddAttributePoints_Implementation(const int32 InAttributePoints) override;
-	virtual void AddSkillPoints_Implementation(const int32 InSkillPoints) override;
+	virtual void AddAbilityPoints_Implementation(const int32 InAbilityPoints) override;
 	virtual void AddPlayerLevel_Implementation(const int32 InLevel) override;
 	virtual int32 GetXP_Implementation() const override;
 	virtual int32 GetAttributePointsReward_Implementation(int32 Level) const override;
-	virtual int32 GetSkillPointsReward_Implementation(int32 Level) const override;
+	virtual int32 GetAbilityPointsReward_Implementation(int32 Level) const override;
 	virtual int32 GetAvailableAttributePoints_Implementation() const override;
 	virtual int32 FindPlayerLevelByXP_Implementation(const int32 InXP) const override;
 	virtual void LevelUpEffect_Implementation() override;

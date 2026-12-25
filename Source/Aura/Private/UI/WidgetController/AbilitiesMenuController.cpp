@@ -5,10 +5,15 @@
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/Data/AbilityInfo.h"
+#include "Player/AuraPlayerState.h"
 
 void UAbilitiesMenuController::BroadCastInitialValues()
 {
 	BroadCastAbilitiesInfo();
+	if (AuraPlayerState)
+	{
+		OnAbilityPointsChanged.Broadcast(AuraPlayerState->GetAbilityPoints());
+	}
 }
 
 void UAbilitiesMenuController::BindCallbacksToDependencies()
@@ -24,6 +29,11 @@ void UAbilitiesMenuController::BindCallbacksToDependencies()
 			Info.StatusTag = StatusTag;
 			AbilityInfo.Broadcast(Info);
 		}
+	});
+	
+	AuraPlayerState->OnAbilityPointsChanged.AddLambda([this](const int32 NewAbilityPoints)
+	{
+		OnAbilityPointsChanged.Broadcast(NewAbilityPoints);
 	});
 	bCallbacksBound = true;
 }

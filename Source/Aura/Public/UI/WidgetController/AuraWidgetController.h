@@ -55,16 +55,6 @@ struct FWidgetControllerParams
 	TObjectPtr<UAuraAttributeSet> AuraAttributeSet;
 };
 
-/**
- * WidgetController 抽象基类
- *
- * 作为 UI 层与 GAS（Gameplay Ability System）之间的中间层：
- *   - 持有 PC / PS / ASC / AS 四个核心 GAS 引用
- *   - 监听 GAS 属性变化（通过 ASC 的 GetGameplayAttributeValueChangeDelegate）
- *   - 将属性变化转化为蓝图可绑定的 Multicast Delegate 广播给 Widget
- *
- * 子类（如 UOverlayWidgetController）只需声明对应的 Delegate 并重写 BroadCastInitialValues()。
- */
 UCLASS(Blueprintable, Abstract)
 class AURA_API UAuraWidgetController : public UObject
 {
