@@ -1,14 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraCharacter.cpp
- * @brief 玩家角色实现 —— 移动/旋转配置，以及 GAS 的玩家侧初始化链路。
- *
- * 该类继承自 AAuraCharacterBase，代表玩家操控的角色实体。主要职责：
- * - 构造函数中配置移动组件（朝向跟随移动、平面约束、屏蔽控制器旋转）；
- * - 从 AAuraPlayerState 借 ASC / AttributeSet 并完成 InitActorInfo（服务器与客户端两条路径）；
- * - 在 PawnClientRestart 中（Controller 就绪后）创建 Overlay UI。
- */
 
 #include "Character/AuraCharacter.h"
 
@@ -24,10 +15,6 @@
 #include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "UI/Widget/WidgetComponent/LevelUpMessageWidgetComponent.h"
-
-// -----------------------------------------------------------------------------
-// 构造
-// -----------------------------------------------------------------------------
 
 AAuraCharacter::AAuraCharacter()
 {
@@ -66,6 +53,11 @@ void AAuraCharacter::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 	InitActorInfo();
 	AddCharacterAbilities();
+	// 启动技能给完后再扫一遍技能表：等级 / 前置已经满足的，标成可解锁。
+	if (AbilitySystemComponent)
+	{
+		AbilitySystemComponent->UpdateAbilityStatuses();
+	}
 }
 /**
  * 客户端侧初始化入口：PlayerState 复制到达时触发。
@@ -116,6 +108,8 @@ void AAuraCharacter::AddPlayerLevel_Implementation(const int32 InLevel)
 	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
 	check(AuraPlayerState);
 	AuraPlayerState->AddPlayerLevel(InLevel);
+	check(AbilitySystemComponent)
+	AbilitySystemComponent->UpdateAbilityStatuses();
 }
 
 int32 AAuraCharacter::GetXP_Implementation() const

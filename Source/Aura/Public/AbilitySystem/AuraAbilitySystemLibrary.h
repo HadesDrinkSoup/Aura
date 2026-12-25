@@ -8,6 +8,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "AuraAbilitySystemLibrary.generated.h"
 
+class UAbilityInfo;
 class AAuraHUD;
 struct FWidgetControllerParams;
 class UAbilitiesMenuController;
@@ -128,28 +129,23 @@ public:
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Widget", meta = (WorldContext = "WorldContextObject"))
 	static UEnemyHealthBarWidgetController* GetEnemyHealthBarController(const UObject* WorldContextObject);
 	
-	/** 取全局职业配置表（AAuraGameModeBase上配置的DA_CharacterClassInfo） */
+	/** 取全局职业配置表（AAuraGameModeBase上配置） */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
 	static const UCharacterClassInfo* GetCharacterClassInfo(const UObject* WorldContextObject);
+	
+	/** 取全局技能配置表（AAuraGameModeBase上配置） */
+	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Character", meta = (WorldContext = "WorldContextObject"))
+	static const UAbilityInfo* GetAbilityInfo(const UObject* WorldContextObject);
 
-	/**
-	 * 根据累计经验，在升级表（行类型 FLevelInfo）中查出当前等级。
-	 * 行名须为等级数字（"2"、"3"…）；表为空或 XP < 0 时返回 1。
-	 */
+	/** 根据累计经验，在升级表（行类型 FLevelInfo）中查出当前等级 */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
 	static int32 FindLevelByXP(const UDataTable* LevelUpTable, int32 XP);
 
-	/**
-	 * 查升级表中「到达 Level 这一级」那一行的属性点奖励。
-	 * 行名须为等级数字；1 级没有行，表为空或行缺失时返回 0。
-	 */
+	/** 查升级表中「到达 Level 这一级」那一行的属性点奖励 */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
 	static int32 GetAttributePointReward(const UDataTable* LevelUpTable, int32 Level);
 
-	/**
-	 * 查升级表中「到达 Level 这一级」那一行的技能点奖励。
-	 * 行名须为等级数字；1 级没有行，表为空或行缺失时返回 0。
-	 */
+	/** 查升级表中「到达 Level 这一级」那一行的技能点奖励 */
 	UFUNCTION(BlueprintPure, Category = "AuraAbilitySystemLibrary|Level")
 	static int32 GetSkillPointReward(const UDataTable* LevelUpTable, int32 Level);
 	
@@ -184,31 +180,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics", meta = (WorldContext = "WorldContextObject"))
 	static int32 GetXPRewardByCharacterClassAndLevel(const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel);
 	
-	/**
-	 * 按武器挥砍轨迹做近战命中检测，碰撞形状与采样参数由 Params 统一配置（见 FWeaponHitDetectionParams）。
-	 * 采样方式：
-	 *  1. 每帧在刀身上（WeaponEndSocket → WeaponBeginSocket 这条刀身线）按 Params.SubSteps 均分，
-	 *     得到 SubSteps+1 个采样点，含刀柄与刀尖；
-	 *  2. 每个采样点把「上一帧的世界坐标 → 当前帧的世界坐标」连成一条"检测段"，
-	 *     再按 Shape 在这条检测段上做一次检测，一组检测段拼起来正好是整把刀这一帧扫过的空间。
-	 *  3. EndSocket 为空（调用方没传，或武器网格上不存在该插槽）时，终点自动与 BeginSocket 保持一致，
-	 *     刀身长度归零，整体退化为单点检测（挥拳、单插槽武器）。
-	 *  4. 上一次采样离当前超过 Params.MaxFrameGapSeconds（追赶、切武器、换技能等长时间停顿）时，
-	 *     旧姿态直接作废，当帧只检测当前姿态，避免连出一条横跨场景的巨型检测段。
-	 *
-	 * 返回结果：
-	 *  - 返回值：本次检测是否新命中了至少一个目标（AlreadyHitActors 里的不算，所以同一次挥砍里反复调用也不会重复返回 true）；
-	 *  - OutHitResult：本次检测中「第一个」命中目标的命中结果（按刀柄 → 刀尖的采样顺序），
-	 *    可直接用于在撞击点/法线方向生成打击特效、按 PhysMaterial 选音效、写进 GE 的 EffectContext 或 GameplayCue 参数。
-	 *    没命中时保持默认值：bBlockingHit == false 且 GetActor() == nullptr。
-	 *    不同形状的结果精度不同，调用方需要知道：
-	 *      - Ray 给的是引擎 LineTraceMultiByObjectType 的真实结果，BoneName / PhysMaterial 都有效；
-	 *      - Sphere / Capsule 底层是 OverlapMultiByObjectType，引擎不提供撞击点，
-	 *        这里用「采样中心 → 目标碰撞体最近点」合成：Location == ImpactPoint == 最近点，
-	 *        ImpactNormal 由目标指向武器采样点，bBlockingHit 置 true、bStartPenetrating 置 true
-	 *        （重叠查询在命中时形状与目标本来就已经相交，没有「接触瞬间」）。
-	 *        因此 IsValidBlockingHit() 对这几种形状恒为 false，判断「打没打中」请直接用返回值。
-	 */
+	/** 按武器挥砍轨迹做近战命中检测，碰撞形状与采样参数由 Params 统一配置（见 FWeaponHitDetectionParams）*/
 	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|GameplayMechanics")
 	static bool AttackHitDetection(AActor* Attacker, FName BeginSocket, FName EndSocket, TArray<AActor*>& OutHitActors, FHitResult& OutHitResult, const TArray<AActor*>& AlreadyHitActors, const FWeaponHitDetectionParams& Params);
 };

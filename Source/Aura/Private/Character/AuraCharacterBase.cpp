@@ -315,4 +315,6 @@ void AAuraCharacterBase::AddCharacterAbilities() const
 	if (!HasAuthority() || !AbilitySystemComponent) return;
 	AbilitySystemComponent->AddCharacterProactiveAbilities(GetCombinedStartupAbilities());
 	AbilitySystemComponent->AddCharacterPassiveAbilities(StartupPassiveAbilities);
+	check(AbilitySystemComponent)
+	AbilitySystemComponent->UpdateAbilityStatuses();
 }
