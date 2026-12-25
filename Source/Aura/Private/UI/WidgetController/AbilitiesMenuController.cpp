@@ -13,6 +13,9 @@ void UAbilitiesMenuController::BroadCastInitialValues()
 
 void UAbilitiesMenuController::BindCallbacksToDependencies()
 {
+	if (bCallbacksBound || !AuraAbilitySystemComponent) return;
+
+	// 菜单开着时属性跨过门槛，ASC 会发这条；不绑的话图标要等下次 BroadCastInitialValues 才变。
 	AuraAbilitySystemComponent->AbilityStatusChanged.AddLambda([this](const FGameplayTag& AbilityTag, const FGameplayTag& StatusTag)
 	{
 		if (AbilitiesInfo)
@@ -22,4 +25,5 @@ void UAbilitiesMenuController::BindCallbacksToDependencies()
 			AbilityInfo.Broadcast(Info);
 		}
 	});
+	bCallbacksBound = true;
 }

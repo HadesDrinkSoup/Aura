@@ -111,7 +111,7 @@ UAbilitiesMenuController* UAuraAbilitySystemLibrary::GetAbilitiesMenuController(
 	AAuraHUD* HUD = nullptr; 
 	if (MakeWidgetControllerParams(WorldContextObject, WidgetControllerParams, HUD))
 	{
-		// InitOverlay 时已创建并 SetWidgetControllerParams 过，重复调用只是把参数再刷一遍
+		// 首次取到时创建并绑上 AbilityStatusChanged，之后只返回缓存
 		return HUD->GetAbilitiesMenuController(WidgetControllerParams);
 	}
 	// 同 Overlay 版：非本地端或无 Aura HUD 时返回 nullptr

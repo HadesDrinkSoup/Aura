@@ -35,14 +35,21 @@ void AAuraHUD::InitOverlay(const FWidgetControllerParams& WidgetControllerParams
 	// 6. 广播血/蓝等初始属性
 	WidgetControllerOverlay->BroadCastInitialValues();
 
-	// 7. 提前绑定属性菜单回调（Widget 由蓝图按钮点击时延迟创建）
+	// 7. 提前绑定菜单回调（Widget由蓝图按钮点击时创建）
 	InitAttributesMenu(WidgetControllerParams);
+	InitAbilitiesMenu(WidgetControllerParams);
 }
 
 void AAuraHUD::InitAttributesMenu(const FWidgetControllerParams& WidgetControllerParams)
 {
 	AttributesMenuController = GetAttributesMenuController(WidgetControllerParams);
 	AttributesMenuController->BindCallbacksToDependencies();
+}
+
+void AAuraHUD::InitAbilitiesMenu(const FWidgetControllerParams& WidgetControllerParams)
+{
+	AbilitiesMenuController = GetAbilitiesMenuController(WidgetControllerParams);
+	AbilitiesMenuController->BindCallbacksToDependencies();
 }
 
 UOverlayWidgetController* AAuraHUD::GetOverlayWidgetController(const FWidgetControllerParams& WidgetControllerParams)

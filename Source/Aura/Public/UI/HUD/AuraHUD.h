@@ -22,6 +22,8 @@ public:
 
 	/** 初始化属性菜单 Controller 并绑定回调（Widget 由蓝图按钮点击时延迟创建） */
 	void InitAttributesMenu(const FWidgetControllerParams& WidgetControllerParams);
+	
+	void InitAbilitiesMenu(const FWidgetControllerParams& WidgetControllerParams);
 
 	/** 获取 OverlayWidgetController（懒加载，首次调用时创建并缓存） */
 	UOverlayWidgetController* GetOverlayWidgetController(const FWidgetControllerParams& WidgetControllerParams);

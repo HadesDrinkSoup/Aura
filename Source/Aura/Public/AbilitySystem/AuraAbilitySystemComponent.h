@@ -11,38 +11,11 @@ class UAuraAbilitySystemComponent;
 class UAuraGameplayAbility;
 class AActor;
 
-/**
- * 「GE 资产标签（Asset Tags）」广播用的多播委托。
- * 参数是刚刚施加到本 ASC 上的 GE 携带的 AssetTags 集合（由 ClientEffectApplied_Implementation 取出后广播）。
- * 唯一订阅方是 UOverlayWidgetController::BindCallbacksToDependencies：
- * 它在回调里筛出 Message.* 标签，再按标签去 MessageWidgetDataTable 查行，驱动拾取物/升级等提示 UI。
- * 非动态多播（不是 UFUNCTION 蓝图事件），只能 C++ 侧 AddUObject/AddLambda 绑定。
- */
 DECLARE_MULTICAST_DELEGATE_OneParam(FEffectAssetTagsDelegate, const FGameplayTagContainer&)
 DECLARE_MULTICAST_DELEGATE(FStartupAbilitiesGivenDelegate)
 DECLARE_DELEGATE_OneParam(FForEachAbilitiesDelegate, const FGameplayAbilitySpec&)
 DECLARE_MULTICAST_DELEGATE_TwoParams(FAbilityStatusChangedDelegate, const FGameplayTag& /*AbilityTag*/, const FGameplayTag& /*StatusTag*/)
 
-/**
- * Aura 的技能系统组件（ASC）——GAS 在每个「有角色」的实体上的运行时中枢：
- * 技能授予/激活、GE 施加与复制、属性聚合，全部由它驱动。
- *
- * 谁创建、复制模式由谁决定（本类自身不设置复制模式）：
- *  - 玩家：AAuraPlayerState 构造函数里创建并 SetIsReplicated(true)，复制模式 Mixed
- *    （GE 复制给所有客户端以便他人也能看到血条，GameplayTag 只复制给拥有者以省带宽）。
- *    放在 PlayerState 上的原因是角色死亡/重生时 ASC 与属性不销毁；Character 只是通过
- *    InitAbilityActorInfo(PlayerState, Character) 扮演 Avatar 角色。
- *  - 敌人：AAuraEnemy 构造函数里自建，复制模式 Minimal（属性/GE 只对拥有者相关客户端有意义，
- *    敌人血条由本地 WidgetComponent 显示）。
- *
- * 职责概览：
- *  - InitAbilityActorInfo：基类绑定 Owner/Avatar 之后，再把自己挂到「GE 施加到自身」的引擎委托上，
- *    使服务器施加的 GE 能通过 Client RPC 把 AssetTags 送到拥有者客户端；
- *  - AddCharacterAbilities：把技能类变成 AbilitySpec，并把输入标签写进 Spec 的 DynamicSpecSourceTags，
- *    之后由输入处理函数按标签找回该技能；
- *  - AbilityInputTagPressed/Released/Held：把 Enhanced Input 的输入标签翻译成 GAS 的输入事件与激活请求；
- *  - EffectAssetTagsDelegate：对 UI 层暴露的 GE 标签广播口。
- */
 UCLASS()
 class AURA_API UAuraAbilitySystemComponent : public UAbilitySystemComponent
 {
@@ -54,13 +27,6 @@ public:
 	
 	void AddCharacterPassiveAbilities(const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities);
 	
-	/**
-	 * 按 DA_AbilitiesInformation 里每条技能自己的解锁条件，刷新技能状态。
-	 * 只在服务器执行。条件满足且角色还没有这条技能时，授予等级 1 的 Spec，状态为 Eligible；
-	 * 已有 Spec 但状态仍是 Locked 时，改成 Eligible。已解锁 / 已装备的技能不会被降回去。
-	 * 前置技能要已经学会（Unlocked 或 Equipped，没有状态标签的启动技能也算）才算满足。
-	 * 拥有者客户端通过 ClientUpdateAbilityStatus 收到 AbilityStatusChanged。
-	 */
 	void UpdateAbilityStatuses();
 
 	/**

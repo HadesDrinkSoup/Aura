@@ -17,24 +17,6 @@ class UGameplayEffect;
 class UAuraAttributeSet;
 class UAuraAbilitySystemComponent;
 
-/**
- * 角色基类：玩家角色（AAuraCharacter）与敌人（AAuraEnemy）的共同父类。
- *
- * 职责：
- *  - 实现 IAbilitySystemInterface，把 ASC 暴露给 GAS 运行时；
- *  - 实现 ICombatInterface，给出"武器尖端"的世界坐标，供近战判定/投射物起点使用；
- *  - 统一初始属性的施加流程（InitDefaultAttributes），并区分"职业默认配置"与"本 BP 个体覆盖"；
- *  - 统一默认技能的授予流程（AddCharacterAbilities）。
- *
- * 生命周期约定：先初始化 ASC（子类重写 InitActorInfo），再施加属性 GE、最后授予技能；
- * 这个顺序不能颠倒——属性 GE 中的 MMC 依赖 ASC 已 InitAbilityActorInfo，
- * 而技能被授予时可能立刻读取属性做初始化。
- *
- * 本类不直接创建 ASC/AttributeSet：玩家侧的它们归属于 AAuraPlayerState（为了跨死亡保留），
- * 敌人侧则在子类构造函数里直接创建，因此在基类里它们都可能是 nullptr。
- * 基类这两个成员只是「缓存指针」（*）：真正的所有者是 PlayerState 或敌人自身，
- * 子类在 InitActorInfo 里把所有权者的实例填进来，基类只借它们实现接口与授予技能。
- */
 UCLASS(Abstract)
 class AURA_API AAuraCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICombatInterface
 {

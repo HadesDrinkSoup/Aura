@@ -1,15 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraAbilitySystemComponent.cpp
- * @brief ASC 实现：ActorInfo 初始化时挂接 GE 回调、技能授予、输入标签到技能事件的翻译。
- *
- * 要点：
- *  - 本类不设置复制模式，复制模式由持有者（AAuraPlayerState / AAuraEnemy）各自决定；
- *  - 输入是「标签驱动」而非「槽位驱动」：技能用 DynamicSpecSourceTags 携带输入标签，输入回调按标签匹配；
- *  - 所有 Server/Client RPC 的权威逻辑都留在服务器，客户端只发请求、只接收结果。
- */
-
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AuraGamepalyTags.h"
 #include "AbilitySystemBlueprintLibrary.h"

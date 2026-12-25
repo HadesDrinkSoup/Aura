@@ -13,4 +13,8 @@ class AURA_API UAbilitiesMenuController : public UAuraWidgetController
 public:
 	virtual void BroadCastInitialValues() override;
 	virtual void BindCallbacksToDependencies() override;
+
+private:
+	/** 防止菜单反复打开时把 AbilityStatusChanged 绑多次 */
+	bool bCallbacksBound = false;
 };

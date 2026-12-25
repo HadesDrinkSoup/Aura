@@ -1,19 +1,5 @@
 // Study Game Ability System _Hades
 
-/**
- * @file AuraCharacter.h
- * @brief 玩家角色 —— 组装 GAS 的"玩家侧"初始化链路（ASC 放在 PlayerState 上）。
- *
- * 与 AAuraEnemy 的关键差异：本类不自己创建 ASC / AttributeSet，而是从
- * AAuraPlayerState 借用，因此初始化天然分成两条可能"迟到"的路径：
- *  - 服务器：PossessedBy()        → InitActorInfo()
- *  - 客户端：OnRep_PlayerState()  → InitActorInfo()
- * 二者谁先发生取决于网络时序，所以两条路径都调用 InitActorInfo，
- * 由 bActorInfoInitialized 保证只真正执行一次。
- * UI 初始化不能放在这两处（客户端此时 Controller 可能还没复制），
- * 统一推迟到 PawnClientRestart()。
- */
-
 #pragma once
 
 #include "CoreMinimal.h"
