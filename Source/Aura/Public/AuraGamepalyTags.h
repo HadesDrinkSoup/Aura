@@ -77,6 +77,8 @@ struct FAuraGameplayTags
 	FGameplayTag Effects_HitReact;		//攻击命中反馈
 	FGameplayTag Effects_Death;			//角色死亡
 	
+	FGameplayTag Abilities_None;
+	
 	/** 能力标签,常用于AI行为树通过标签激活能力 */
 	FGameplayTag Abilities_Attack_Melee;	 //近战攻击
 	FGameplayTag Abilities_Attack_Ranged;	 //远程攻击

@@ -28,7 +28,7 @@ public:
 	FOnAttributeInfoChangedDelegate AttributeInfoChanged;
 		
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
-	FOnPlayerStateChangedDelegae OnAttributePointsChanged;
+	FOnPlayerStateChangedDelegate OnAttributePointsChanged;
 
 protected:
 	/** 根据标签查找并广播单个属性信息；数据表或标签缺失时安全跳过 */

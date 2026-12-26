@@ -42,7 +42,7 @@ public:
 	FOnXPPercentChangedDelegate OnXPPercentChanged;
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
-	FOnPlayerStateChangedDelegae OnPlayerLevelChanged;
+	FOnPlayerStateChangedDelegate OnPlayerLevelChanged;
 	
 protected:
 	void OnXPChanged(int32 NewXP) const;
