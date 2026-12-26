@@ -11,26 +11,12 @@ class ULevelUpMessageWidgetComponent;
 class UNiagaraComponent;
 class USoundBase;
 class UUserWidget;
-/**
- * 玩家可控角色。
- *
- * 职责有两块：
- *  1. 移动手感：构造时把 CharacterMovement 配成"朝向跟随移动方向"的等距/第三人称风格；
- *  2. GAS 装配：从 PlayerState 借 ASC，初始化 ActorInfo 与默认属性，并在合适的时机拉起 HUD。
- * 属性数值本身不在这里定义，统一由基类 InitDefaultAttributes() 按职业表加载。
- */
+
 UCLASS()
 class AURA_API AAuraCharacter : public AAuraCharacterBase, public IPlayerInterface
 {
 	GENERATED_BODY()
 public:
-	/**
-	 * 配置移动与旋转行为：
-	 * - bOrientRotationToMovement = true：角色朝向跟随移动方向，而非摄像机；
-	 * - RotationRate 只保留 Yaw，避免角色在平面上被 Pitch/Roll 带偏；
-	 * - bConstrainToPlane + bSnapToPlaneAtStart：把角色约束在固定平面，并在开始时吸附上去；
-	 * - bUseControllerRotation* 全部关闭：否则控制器旋转会覆盖上面的朝向设置。
-	 */
 	AAuraCharacter();
 	
 	/**
