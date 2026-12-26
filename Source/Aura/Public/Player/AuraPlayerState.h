@@ -14,7 +14,7 @@ class UAttributeSet;
 class UAbilitySystemComponent;
 class UDataTable;
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerStateChangedDelegate, int32);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerStatChanged, int32);
 
 UCLASS()
 class AURA_API AAuraPlayerState : public APlayerState, public IAbilitySystemInterface, public ICombatInterface
@@ -44,10 +44,10 @@ public:
 	void AddAttributePoints(const int32 InAttributePoints);
 	void AddAbilityPoints(const int32 InAbilityPoints);
 	
-	FOnPlayerStateChangedDelegate OnXPChanged;
-	FOnPlayerStateChangedDelegate OnPlayerLevelChanged;
-	FOnPlayerStateChangedDelegate OnAttributePointsChanged;
-	FOnPlayerStateChangedDelegate OnAbilityPointsChanged;
+	FOnPlayerStatChanged OnXPChanged;
+	FOnPlayerStatChanged OnPlayerLevelChanged;
+	FOnPlayerStatChanged OnAttributePointsChanged;
+	FOnPlayerStatChanged OnAbilityPointsChanged;
 	
 	/** 升级信息表（行类型 FLevelUpInformation），在 BP_AuraPlayerState 中指定 DT_LevelUpInfo */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|PlayerState|Defaults", meta = (DisplayName = "升级信息表"))

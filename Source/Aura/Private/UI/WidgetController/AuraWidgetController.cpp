@@ -37,7 +37,7 @@ void UAuraWidgetController::BroadCastAbilitiesInfo() const
 		FAuraAbilityInfo Info = AbilitiesInfo->FindAbilityInfoByAbilityTag(AuraAbilitySystemComponent->GetAbilityTagByGameplaySpec(AbilitySpec));
 		Info.InputTag = AuraAbilitySystemComponent->GetAbilityInputTagByGameplaySpec(AbilitySpec);
 		Info.StatusTag = AuraAbilitySystemComponent->GetAbilityStatusTagByGameplaySpec(AbilitySpec);
-		AbilityInfo.Broadcast(Info);
+		AbilityInfoChanged.Broadcast(Info);
 	});
 	AuraAbilitySystemComponent->ForEachAbilities(Delegate);
 }

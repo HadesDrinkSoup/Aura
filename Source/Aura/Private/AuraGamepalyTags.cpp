@@ -187,6 +187,9 @@ void FAuraGameplayTags::InitializeNativeGameplayTags()
 		FName("Effects.Death"),FString(TEXT("死亡")));
 	
 	
+	GameplayTags.Abilities_None = UGameplayTagsManager::Get().AddNativeGameplayTag(
+		FName("Abilities.None"), FString(TEXT("")));
+	
 	/** 能力标签,常用于AI行为树通过标签激活能力 */
 	GameplayTags.Abilities_Attack_Melee = UGameplayTagsManager::Get().AddNativeGameplayTag(
 		FName("Abilities.Attack.Melee"), FString(TEXT("近战攻击")));

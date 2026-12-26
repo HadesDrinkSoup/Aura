@@ -39,7 +39,7 @@ void UAuraAbilitySystemComponent::AddCharacterProactiveAbilities(const TArray<TS
 			//添加输入标签
 			AbilitySpec.GetDynamicSpecSourceTags().AddTag(AuraAbility->AbilityInputTag);
 			//添加能力状态标签
-			AbilitySpec.GetDynamicSpecSourceTags().AddTag(FAuraGameplayTags::Get().Abilities_Status_Equipped);
+			AbilitySpec.GetDynamicSpecSourceTags().AddTag(FAuraGameplayTags::Get().Abilities_Status_UnLocked);
 			GiveAbility(AbilitySpec);
 		}
 	}

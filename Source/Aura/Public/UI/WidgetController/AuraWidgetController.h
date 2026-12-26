@@ -16,9 +16,9 @@ class AAuraPlayerController;
 /** 浮点属性值变化委托：NewValue — 变化后的属性值，OldValue — 变化前的属性值 */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAttributeValueChangedDelegate, float, NewValue, float, OldValue);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMessageWidgetRowDelegate, FUIWidgetRow, Row);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityInfoDelegate, const FAuraAbilityInfo&, AbilityInfo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityInfoChangedDelegate, const FAuraAbilityInfo&, AbilityInfo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnXPPercentChangedDelegate, float, Percent);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayerStateChangedDelegae, int32, NewNum);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayerStateChangedDelegate, int32, NewNum);
 
 
 /**
@@ -72,7 +72,7 @@ public:
 	void BroadCastAbilitiesInfo() const;
 	
 	UPROPERTY(BlueprintAssignable, Category = "Aura|UI|Delegate")
-	FAbilityInfoDelegate AbilityInfo;
+	FAbilityInfoChangedDelegate AbilityInfoChanged;
 	
 protected:
 	/** 玩家控制器 */
